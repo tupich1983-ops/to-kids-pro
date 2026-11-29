@@ -1148,7 +1148,10 @@ acolherPanel.innerHTML=`
 <label for="acolher-report-date">Data de emissão<input id="acolher-report-date" type="date"></label>
 <p class="acolher-mini">Se as observações estiverem vazias, o relatório terá espaço em branco para preenchimento manual. A assinatura será feita após a impressão.</p>
 </div>
-<button type="button" class="secondary" id="acolher-print">Gerar relatório completo · Imprimir / PDF</button></section>`;
+<div class="acolher-report-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<button type="button" class="secondary" id="acolher-print">Gerar relatório completo · Imprimir / PDF</button>
+<button type="button" id="acolher-report-save">💾 Salvar cópia do relatório na ficha da criança</button>
+</div><p class="acolher-mini">A opção de salvar cria uma cópia datada e imutável do relatório emitido no histórico da criança. O botão de imprimir continua funcionando separadamente.</p><p id="acolher-report-save-status" role="status" aria-live="polite"></p></section>`;
 const acolher$=id=>document.getElementById(id);
 let acolherInstituicoes=[],acolherCriancas=[],acolherRegistros=[],acolherSerial=0,acolherBusy=false;
 // Domínios do roteiro autoral; linguagem ocupacional, não instrumento normativo.
@@ -1363,7 +1366,13 @@ function acolherDraw(){
  if(!child){history.textContent='Selecione a instituição e o código fictício da criança.';return}
  const list=acolherRegistros.filter(r=>r.instituicao_id===inst.value&&r.crianca_id===child.id).sort((a,b)=>String(b.data_registro).localeCompare(String(a.data_registro))||String(b.criado_em).localeCompare(String(a.criado_em)));
  if(!list.length){history.textContent='Nenhum registro salvo para este código fictício.';return}
- for(const record of list){const details=document.createElement('details');details.className='history';const summary=document.createElement('summary');summary.textContent=(acolherKinds[record.tipo]||record.tipo)+' · '+record.data_registro;details.append(summary);for(const [label,value] of [['Participação',record.participacao],['Objetivos',record.objetivos],['Apoios',record.apoios]]){if(!value)continue;const p=document.createElement('p'),b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(value));details.append(p)}acolherEvalAppend(details,record.avaliacao_detalhada);history.append(details)}
+ for(const record of list){const details=document.createElement('details');details.className='history';const summary=document.createElement('summary');summary.textContent=(acolherKinds[record.tipo]||record.tipo)+' · '+record.data_registro;details.append(summary);for(const [label,value] of [['Participação',record.participacao],['Objetivos',record.objetivos],['Apoios',record.apoios]]){if(!value)continue;const p=document.createElement('p'),b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(value));details.append(p)}if(record.avaliacao_detalhada?.formato==='relatorio_emitido_v1'){
+  const stored=record.avaliacao_detalhada;
+  const p=document.createElement('p');p.textContent='Cópia do relatório emitido, preservada na data do registro.';details.append(p);
+  const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='📄 Baixar cópia emitida · Imprimir / PDF';
+  btn.onclick=()=>acolherDownloadReportHtml(stored.html||'',stored.codigo_crianca||child.codigo);
+  details.append(btn);
+ }else acolherEvalAppend(details,record.avaliacao_detalhada);history.append(details)}
 }
 async function acolherLoad(){
  if(!client||!clinicalSessionOwner)return;
@@ -1408,11 +1417,11 @@ acolher$('acolher-add-child').onclick=async()=>{const instituicao_id=acolher$('a
 acolher$('acolher-save-record').onclick=async()=>{const instituicao_id=acolher$('acolher-inst-select').value,crianca_id=acolher$('acolher-child-select').value;const tipo=acolher$('acolher-record-type').value,data_registro=acolher$('acolher-record-date').value,participacao=acolher$('acolher-record-part').value.trim(),objetivos=acolher$('acolher-record-goals').value.trim(),apoios=acolher$('acolher-record-support').value.trim();if(!instituicao_id||!crianca_id)return acolherFeedback('Selecione uma instituição e uma criança fictícia.',true);const avaliacao_detalhada=acolherIsEval()?acolherEvalSnapshot():null;const hasDomains=avaliacao_detalhada?.dominios?.some(d=>d.situacao||d.observacao);if(!data_registro||(!participacao&&!objetivos&&!apoios&&!hasDomains))return acolherFeedback('Informe data e pelo menos uma descrição ou domínio avaliado.',true);await acolherSave('acolher_registros',{instituicao_id,crianca_id,tipo,data_registro,participacao,objetivos,apoios,avaliacao_detalhada},()=>{for(const id of ['acolher-record-part','acolher-record-goals','acolher-record-support'])acolher$(id).value='';acolherEvalClear()})};
 acolher$('acolher-refresh').onclick=acolherLoad;
 acolher$('acolher-report-date').value=new Date().toLocaleDateString('en-CA');
-acolher$('acolher-print').onclick=()=>{
+function acolherBuildReportSnapshot(){
  const inst=acolherInstituicoes.find(x=>x.id===acolher$('acolher-inst-select').value);
  const child=acolherCriancas.find(x=>x.id===acolher$('acolher-child-select').value&&x.instituicao_id===inst?.id);
  if(!child)return acolherFeedback('Selecione uma instituição e uma criança fictícia antes de gerar o relatório.',true);
- const list=acolherRegistros.filter(r=>r.crianca_id===child.id&&r.instituicao_id===inst.id).sort((a,b)=>String(a.data_registro).localeCompare(String(b.data_registro))||String(a.criado_em||'').localeCompare(String(b.criado_em||'')));
+ const list=acolherRegistros.filter(r=>r.crianca_id===child.id&&r.instituicao_id===inst.id&&r.avaliacao_detalhada?.formato!=='relatorio_emitido_v1').sort((a,b)=>String(a.data_registro).localeCompare(String(b.data_registro))||String(a.criado_em||'').localeCompare(String(b.criado_em||'')));
  if(!list.length)return acolherFeedback('Não há registros carregados desta criança. Salve uma avaliação ou evolução e atualize a lista antes de gerar o relatório.',true);
  const professional=acolher$('acolher-report-professional').value.trim();
  const registration=acolher$('acolher-report-registration').value.trim();
@@ -1446,11 +1455,46 @@ acolher$('acolher-print').onclick=()=>{
  ${entryHtml}<h2>Observações finais e conclusão do terapeuta</h2>${finalText}
  <div class="signature"><div class="signature-line"></div><strong>${esc(professional||'Nome do terapeuta')}</strong><div>${esc(registration||'Registro profissional')}</div><div>Assinatura e data</div></div>
  <footer>TO Acolher · Roteiro clínico autoral orientado por evidências; não substitui instrumentos padronizados nem a avaliação profissional individualizada.</footer></body></html>`;
+ return {html,instId:inst.id,childId:child.id,childCode:child.codigo,professional,registration,notes,emission,recordCount:list.length};
+}
+function acolherDownloadReportHtml(html,code){
  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download='TO_Acolher_relatorio_completo_'+String(child.codigo).replace(/[^a-z0-9_-]/gi,'_')+'.html';a.click();
+ a.href=url;a.download='TO_Acolher_relatorio_completo_'+String(code).replace(/[^a-z0-9_-]/gi,'_')+'.html';a.click();
  setTimeout(()=>URL.revokeObjectURL(url),60000);
- acolherFeedback('Relatório completo gerado. Abra o HTML baixado e clique em “Imprimir / salvar em PDF”. As observações finais foram incluídas somente nesta cópia do relatório.');
+}
+acolher$('acolher-print').onclick=()=>{
+ const report=acolherBuildReportSnapshot();if(!report)return;
+ acolherDownloadReportHtml(report.html,report.childCode);
+ acolherFeedback('Relatório completo gerado. Abra o HTML baixado e clique em “Imprimir / salvar em PDF”. Para manter uma cópia na ficha, use também o botão Salvar cópia do relatório.');
+};
+acolher$('acolher-report-save').onclick=async()=>{
+ const button=acolher$('acolher-report-save'),status=acolher$('acolher-report-save-status');
+ if(button.disabled||acolherBusy||!client||!clinicalSessionOwner)return;
+ const report=acolherBuildReportSnapshot();if(!report)return;
+ if(!report.professional||!report.registration||!report.emission){status.textContent='Informe o nome, o CREFITO e a data de emissão antes de salvar a cópia.';return;}
+ const owner=clinicalSessionOwner,instId=report.instId,childId=report.childId;
+ const selectedStillMatches=()=>owner===clinicalSessionOwner&&acolher$('acolher-inst-select').value===instId&&acolher$('acolher-child-select').value===childId;
+ button.disabled=true;acolherBusy=true;status.textContent='Salvando cópia do relatório no histórico desta criança…';
+ let committed=false;
+ try{
+  const {data:auth,error:authError}=await client.auth.getUser();
+  if(authError||auth?.user?.id!==owner||!selectedStillMatches())throw Error('Sessão ou criança alterada. Nenhum novo registro foi enviado.');
+  const payload={owner_id:owner,instituicao_id:instId,crianca_id:childId,tipo:'observacao',data_registro:report.emission,
+   participacao:'Relatório completo emitido · '+report.recordCount+' registros incluídos',
+   objetivos:'Conclusão profissional: '+(report.notes||'Campo destinado a preenchimento manual'),
+   apoios:'Responsável: '+report.professional+' · '+report.registration,
+   avaliacao_detalhada:{formato:'relatorio_emitido_v1',html:report.html,codigo_crianca:report.childCode,profissional:report.professional,crefito:report.registration,data_emissao:report.emission,quantidade_registros:report.recordCount}};
+  const {data,error}=await client.from('acolher_registros').insert(payload).select('id').single();
+  if(error)throw error;
+  if(!data?.id)throw Error('O banco não confirmou a gravação. Verifique o histórico antes de repetir.');
+  committed=true;status.textContent='Relatório salvo na ficha. Atualizando o histórico…';
+  try{
+   await acolherLoad();
+   if(selectedStillMatches())status.textContent='✅ Cópia salva no histórico da criança. Abra “Relatório emitido” para baixar e imprimir novamente.';
+  }catch(refreshError){status.textContent='✅ Cópia salva, mas a lista não pôde ser atualizada. Clique em Atualizar registros; não salve novamente.';}
+ }catch(error){status.textContent=(committed?'Cópia salva. Verifique o histórico antes de repetir.':'Não foi possível confirmar o salvamento: '+(error?.message||'erro desconhecido')+'. Confira o histórico antes de tentar novamente.');}
+ finally{button.disabled=false;acolherBusy=false;}
 };
 
 // Move the existing clinical form, not a copy: all Supabase event handlers continue to reference the same IDs.
