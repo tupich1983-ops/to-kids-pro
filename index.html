@@ -166,7 +166,7 @@ header{padding:14px 22px}header h2{margin:0;font-size:22px}main{max-width:1120px
 /* TO Acolher — orientações à equipe */
 #acolher-care-guidance textarea{min-height:76px;resize:vertical}
 #acolher-care-guidance .acolher-mini{line-height:1.6}
-#acolher-care-guidance button{max-width:100%;white-space:normal}
+#acolher-care-guidance button{max-width:100%;white-space:normal}.acolher-guid-save-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.acolher-guid-save-actions button{margin:8px 0}.acolher-guid-save-actions button:disabled{opacity:.55;cursor:wait}
 </style></head><body><header><h2>TO Kids PRO 7.0</h2><div>Acesso seguro com e-mail e senha</div></header><main><section id="gate"><div class="login-intro"><strong>Plataforma de apoio à Terapia Ocupacional Pediátrica</strong><p>Organize pacientes, avaliações, planos terapêuticos, evoluções clínicas e atividades em um só lugar.</p><p><strong>7 dias gratuitos</strong> · Assinatura mensal de <strong>R$ 29,90</strong></p></div><h3>Acesse sua conta</h3><p>Informe seu e-mail e senha para entrar.</p><div id="credentials"><h3>Entrar</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Senha</label><input id="password" type="password" autocomplete="current-password"><button id="login">Entrar e abrir painel</button><button class="secondary" id="signup" type="button">Criar conta</button><div id="signup-panel" hidden style="margin-top:16px;padding:16px;border:1px solid #b7d9d0;border-radius:12px;background:#f8fcfa"><h3>Criar sua conta</h3><p>Cadastre-se com seu e-mail e uma senha segura.</p><label for="signup-email">E-mail</label><input id="signup-email" type="email" autocomplete="email"><label for="signup-password">Senha (mínimo de 12 caracteres)</label><input id="signup-password" type="password" autocomplete="new-password" minlength="12"><label for="signup-confirm">Confirmar senha</label><input id="signup-confirm" type="password" autocomplete="new-password" minlength="12"><button id="signup-submit" type="button">Confirmar cadastro</button><button id="signup-cancel" type="button" class="secondary">Cancelar</button></div><div id="signup-verify-panel" hidden style="margin-top:16px;padding:16px;border:1px solid #b7d9d0;border-radius:12px;background:#f8fcfa"><h3>Confirmar e-mail com código</h3><p>Digite o código de 8 dígitos enviado para o seu e-mail. Não é necessário clicar em links.</p><label for="signup-verify-email">E-mail cadastrado</label><input id="signup-verify-email" type="email" autocomplete="email"><label for="signup-verify-code">Código de confirmação</label><input id="signup-verify-code" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" placeholder="00000000"><button id="signup-verify-submit" type="button">Validar código</button><button id="signup-verify-resend" type="button" class="secondary">Reenviar código</button><button id="signup-verify-cancel" type="button" class="secondary">Voltar ao login</button></div><button class="secondary" id="reset">Solicitar recuperação de senha</button></div><p id="status" role="status" aria-live="polite"></p><div id="password-recovery-panel" hidden><h3>Definir nova senha</h3><p>Escolha uma senha nova para sua conta. O link de recuperação deve ter sido aberto pelo e-mail recebido.</p><label for="new-password">Nova senha (mínimo de 12 caracteres)</label><input id="new-password" type="password" autocomplete="new-password" minlength="12"><label for="confirm-new-password">Confirme a nova senha</label><input id="confirm-new-password" type="password" autocomplete="new-password" minlength="12"><button id="save-new-password" type="button">Salvar nova senha</button><button id="cancel-password-recovery" type="button" class="secondary">Voltar ao login</button><p id="recovery-status" role="status" aria-live="polite"></p></div></section><section id="access-gate" hidden role="region" aria-label="Situação do acesso"><h3>Acesso ao TO Kids PRO</h3><p id="access-message" role="status" aria-live="polite">Verificando autorização…</p><button type="button" id="access-retry" class="secondary">Verificar novamente</button><button type="button" id="access-logout" class="secondary">Sair da conta</button></section><section id="app" hidden><div class="dashboard-head"><h2>Bem-vindo ao TO Kids PRO 7.0</h2><p>Escolha um módulo para começar.</p>
 <details id="release55" class="release55" hidden aria-label="Verificações internas de validação"><summary>Verificações internas de validação</summary>
 <p><strong>Versão candidata a lançamento.</strong> Este painel não certifica a segurança do aplicativo. Continue usando somente dados fictícios até concluir as verificações.</p>
@@ -1122,8 +1122,12 @@ acolherPanel.innerHTML=`
 <label for="acolher-guid-context">Adaptações específicas desta criança / equipe de referência<textarea id="acolher-guid-context" rows="3" maxlength="2000" placeholder="Registre preferências, recursos disponíveis e apoios de comunicação, sem dados sensíveis desnecessários."></textarea></label>
 <div class="acolher-cols"><label for="acolher-guid-recipient">Destinatários<select id="acolher-guid-recipient"><option>Cuidadoras e mães sociais</option><option>Equipe institucional</option><option>Cuidadoras, mães sociais e equipe</option><option>Profissionais de referência</option></select></label>
 <label for="acolher-guid-review">Revisar orientações em<input id="acolher-guid-review" type="date"></label></div>
-<p class="acolher-mini">Nome, CREFITO e data serão aproveitados dos campos do relatório completo, logo abaixo. O texto da orientação é um rascunho local e não será salvo automaticamente no Supabase.</p>
-<button type="button" id="acolher-guid-print">🖨️ Gerar folha de orientações · Imprimir / PDF separado</button>
+<p class="acolher-mini">Nome, CREFITO e data serão aproveitados dos campos do relatório completo. Revise e individualize a orientação antes de salvar na ficha. Gerar uma sugestão não salva automaticamente.</p>
+<div class="acolher-guid-save-actions">
+<button type="button" id="acolher-guid-save">💾 Salvar orientação no plano terapêutico desta criança</button>
+<button type="button" id="acolher-guid-print" class="secondary">🖨️ Gerar folha de orientações · Imprimir / PDF separado</button>
+</div>
+<p id="acolher-guid-save-status" role="status" aria-live="polite" class="acolher-mini">As orientações salvas ficam no histórico da criança, dentro de Plano terapêutico, e passam a compor o relatório completo. Cada salvamento gera um registro datado.</p>
 <details class="acolher-references"><summary>📚 Referências e nível de evidência</summary><ol>
 <li>AOTA. <em>Occupational Therapy Practice Framework: Domain and Process</em> (OTPF–4), 2020. Referencial profissional de ocupações e participação. <a href="https://doi.org/10.5014/ajot.2020.74S2001" target="_blank" rel="noopener noreferrer">Fonte</a>.</li>
 <li>OMS. <em>Improving early childhood development: WHO guideline</em>, 2020. Recomenda cuidado responsivo e atividades de aprendizagem precoce, principalmente nos primeiros 3 anos. <a href="https://www.who.int/publications/i/item/97892400020986/" target="_blank" rel="noopener noreferrer">Fonte</a>.</li>
@@ -1245,6 +1249,7 @@ const acolherGuidanceCatalog={
  ambiente:['Melhorar previsibilidade e oportunidades de participação na instituição','Organize materiais acessíveis, antecipe mudanças com sinais visuais ou verbais e permita que a criança participe de pequenas decisões da rotina. Combine a mesma estratégia entre turnos da equipe.','Observe participação nas transições, necessidade de ajuda e consistência dos apoios oferecidos.']
 };
 const acolherGuidanceRefs='AOTA (2020), OTPF-4; OMS (2020), Improving early childhood development; OMS/UNICEF (2022), Nurturing care handbook; Intervenções para promoção do desenvolvimento infantil de crianças institucionalizadas (2025), revisão de escopo.';
+let acolherGuidanceDraftChildId=null;
 const acolherGuidanceGetChild=()=>{
  const inst=acolherInstituicoes.find(x=>x.id===acolher$('acolher-inst-select').value);
  const child=acolherCriancas.find(x=>x.id===acolher$('acolher-child-select').value&&x.instituicao_id===inst?.id);
@@ -1257,6 +1262,7 @@ acolher$('acolher-guid-suggest').addEventListener('click',()=>{
  if(!child){status.textContent='Primeiro selecione a instituição e o código fictício da criança no início do módulo.';return;}
  if(!domain){status.textContent='Selecione uma área prioritária antes de gerar uma sugestão.';return;}
  const [goal,steps,signs]=acolherGuidanceCatalog[domain];
+ acolherGuidanceDraftChildId=child.id;
  // Evita sobrescrever orientações previamente individualizadas sem confirmação.
  if(['acolher-guid-goal','acolher-guid-instructions','acolher-guid-signs'].some(id=>acolher$(id).value.trim())&&!window.confirm('Substituir o rascunho atual pelas sugestões desta área?'))return;
  acolher$('acolher-guid-goal').value=goal+' (adaptar para '+child.codigo+', '+(child.faixa_etaria||'faixa etária não informada')+').';
@@ -1266,6 +1272,65 @@ acolher$('acolher-guid-suggest').addEventListener('click',()=>{
  acolher$('acolher-guid-freq').value='Integrar em oportunidades breves da rotina, respeitando interesse, cansaço e disponibilidade da criança.';
  status.textContent='Rascunho gerado para '+child.codigo+' · '+child.faixa_etaria+'. Revise todos os campos e personalize conforme sua avaliação; nada foi salvo automaticamente.';
 });
+// O salvamento ocorre SOMENTE após clique explícito e revisão profissional.
+// Usa a tabela e as políticas RLS já existentes; tipo "plano" evita novas migrações.
+acolher$('acolher-guid-save').addEventListener('click',async()=>{
+ const button=acolher$('acolher-guid-save');
+ const status=acolher$('acolher-guid-save-status');
+ if(acolherBusy||button.disabled)return;
+ const {inst,child}=acolherGuidanceGetChild();
+ const domain=acolher$('acolher-guid-domain').value;
+ const read=id=>acolher$(id).value.trim();
+ if(!inst||!child||!domain){status.textContent='Selecione a instituição, o código fictício da criança e a área prioritária.';return;}
+ if(acolherGuidanceDraftChildId&&acolherGuidanceDraftChildId!==child.id){status.textContent='A criança selecionada mudou. Gere ou revise a orientação especificamente para esta criança antes de salvar.';return;}
+ const goal=read('acolher-guid-goal'),steps=read('acolher-guid-instructions'),safety=read('acolher-guid-care');
+ if(!goal||!steps||!safety){status.textContent='Preencha objetivo, orientações práticas e cuidados antes de salvar.';return;}
+ const professional=read('acolher-report-professional'),registration=read('acolher-report-registration');
+ if(!professional||!registration){status.textContent='Informe nome e registro profissional (CREFITO) na seção de relatório, logo abaixo, antes de salvar.';return;}
+ if(!client||!clinicalSessionOwner){status.textContent='É necessário entrar na sua conta para salvar.';return;}
+ const area=acolher$('acolher-guid-domain').selectedOptions[0]?.textContent||domain;
+ const instId=inst.id,childId=child.id,owner=clinicalSessionOwner;
+ const today=new Date().toLocaleDateString('en-CA');
+ const detail=[
+  'ORIENTAÇÕES À EQUIPE DE CUIDADOS — registro no plano terapêutico',
+  'Área prioritária: '+area,
+  'Destinatários: '+read('acolher-guid-recipient'),
+  'Quando e com que frequência: '+(read('acolher-guid-freq')||'Não especificado'),
+  'Como a equipe pode apoiar: '+steps,
+  'O que observar e comunicar: '+(read('acolher-guid-signs')||'Não especificado'),
+  'Cuidados e quando interromper: '+safety,
+  'Adaptações individuais e equipe de referência: '+(read('acolher-guid-context')||'Não especificado'),
+  'Revisão prevista: '+(read('acolher-guid-review')||'Não informada'),
+  'Profissional responsável: '+professional+' · '+registration,
+  'Referenciais orientadores: '+acolherGuidanceRefs,
+  'Observação: orientações individualizadas pelo profissional; não constituem protocolo validado.'
+ ].join('\n\n');
+ const payload={owner_id:owner,instituicao_id:instId,crianca_id:childId,tipo:'plano',data_registro:today,
+  participacao:'Orientações para a equipe de cuidados · '+area+' · '+read('acolher-guid-recipient'),
+  objetivos:goal,apoios:detail,avaliacao_detalhada:null};
+ button.disabled=true;acolherBusy=true;status.textContent='Salvando orientação no plano terapêutico da criança selecionada…';
+ let committed=false;
+ try{
+  const {data:auth,error:authErr}=await client.auth.getUser();
+  if(authErr||auth?.user?.id!==owner||owner!==clinicalSessionOwner)throw Error('Sua sessão foi alterada. Entre novamente.');
+  const nowSelected=acolherGuidanceGetChild();
+  if(nowSelected.inst?.id!==instId||nowSelected.child?.id!==childId)throw Error('A instituição ou criança mudou antes de salvar. Verifique a seleção.');
+  const {data,error}=await client.from('acolher_registros').insert(payload).select('id').single();
+  if(error)throw error;
+  if(!data?.id)throw Error('A gravação não foi confirmada. Confira o histórico antes de tentar novamente.');
+  committed=true;
+  await acolherLoad();
+  // A atualização da listagem pode mudar a seleção: restaurar a criança originalmente salva.
+  if(owner===clinicalSessionOwner){
+   if(acolher$('acolher-inst-select').value!==instId){acolher$('acolher-inst-select').value=instId;acolherDraw();}
+   if(acolher$('acolher-child-select').value!==childId){acolher$('acolher-child-select').value=childId;acolherDraw();}
+  }
+  status.textContent='✅ Orientação salva na ficha de '+child.codigo+' como Plano terapêutico, em '+today+'. Consulte o histórico e o relatório completo. Você também pode imprimir a folha separadamente.';
+ }catch(error){
+  status.textContent=(committed?'A orientação foi salva, mas a atualização visual falhou. Atualize o histórico antes de tentar novamente.':'Não foi possível confirmar o salvamento. Verifique o histórico antes de tentar novamente.')+' '+(error?.message||'');
+ }finally{button.disabled=false;acolherBusy=false;}
+});
+
 acolher$('acolher-guid-print').addEventListener('click',()=>{
  const {inst,child}=acolherGuidanceGetChild();
  const domain=acolher$('acolher-guid-domain').value;
@@ -1328,8 +1393,15 @@ async function acolherSave(table,payload,done){
  }catch(e){acolherFeedback('Não foi possível confirmar o salvamento: '+(e?.message||'erro desconhecido')+'. Confira a lista antes de tentar novamente.',true)}
  finally{acolherBusy=false}
 }
-acolher$('acolher-inst-select').addEventListener('change',acolherDraw);
-acolher$('acolher-child-select').addEventListener('change',acolherDraw);
+function acolherGuidanceContextChanged(){
+ acolherGuidanceDraftChildId=null;
+ for(const id of ['acolher-guid-goal','acolher-guid-instructions','acolher-guid-signs','acolher-guid-care','acolher-guid-context','acolher-guid-freq','acolher-guid-review'])acolher$(id).value='';
+ acolher$('acolher-guid-domain').value='';
+ acolher$('acolher-guid-status').textContent='Criança/instituição alterada. Prepare uma orientação individualizada para a nova seleção.';
+ acolher$('acolher-guid-save-status').textContent='Nenhuma orientação da criança anterior foi transferida.';
+}
+acolher$('acolher-inst-select').addEventListener('change',()=>{acolherGuidanceContextChanged();acolherDraw()});
+acolher$('acolher-child-select').addEventListener('change',()=>{acolherGuidanceContextChanged();acolherDraw()});
 acolher$('acolher-add-inst').onclick=async()=>{const nome=acolher$('acolher-inst-name').value.trim(),municipio=acolher$('acolher-inst-city').value.trim();if(nome.length<3)return acolherFeedback('Informe um nome fictício com pelo menos 3 caracteres.',true);await acolherSave('acolher_instituicoes',{nome,municipio},()=>{acolher$('acolher-inst-name').value='';acolher$('acolher-inst-city').value=''})};
 acolher$('acolher-add-child').onclick=async()=>{const instituicao_id=acolher$('acolher-inst-select').value,codigo=acolher$('acolher-child-code').value.trim().toUpperCase(),faixa_etaria=acolher$('acolher-child-age').value,foco_participacao=acolher$('acolher-child-focus').value.trim();if(!instituicao_id)return acolherFeedback('Selecione uma instituição.',true);if(!/^[A-Z0-9_-]{2,40}$/.test(codigo))return acolherFeedback('Use apenas letras, números, _ ou - no código fictício.',true);await acolherSave('acolher_criancas',{instituicao_id,codigo,faixa_etaria,foco_participacao},()=>{acolher$('acolher-child-code').value='';acolher$('acolher-child-focus').value=''})};
 acolher$('acolher-save-record').onclick=async()=>{const instituicao_id=acolher$('acolher-inst-select').value,crianca_id=acolher$('acolher-child-select').value;const tipo=acolher$('acolher-record-type').value,data_registro=acolher$('acolher-record-date').value,participacao=acolher$('acolher-record-part').value.trim(),objetivos=acolher$('acolher-record-goals').value.trim(),apoios=acolher$('acolher-record-support').value.trim();if(!instituicao_id||!crianca_id)return acolherFeedback('Selecione uma instituição e uma criança fictícia.',true);const avaliacao_detalhada=acolherIsEval()?acolherEvalSnapshot():null;const hasDomains=avaliacao_detalhada?.dominios?.some(d=>d.situacao||d.observacao);if(!data_registro||(!participacao&&!objetivos&&!apoios&&!hasDomains))return acolherFeedback('Informe data e pelo menos uma descrição ou domínio avaliado.',true);await acolherSave('acolher_registros',{instituicao_id,crianca_id,tipo,data_registro,participacao,objetivos,apoios,avaliacao_detalhada},()=>{for(const id of ['acolher-record-part','acolher-record-goals','acolher-record-support'])acolher$(id).value='';acolherEvalClear()})};
