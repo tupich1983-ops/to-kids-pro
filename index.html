@@ -162,6 +162,11 @@ header{padding:14px 22px}header h2{margin:0;font-size:22px}main{max-width:1120px
 .acolher-report-final label{margin-top:12px}
 .acolher-report-final textarea{min-height:160px;resize:vertical}
 @media(max-width:650px){.acolher-report-final{padding:12px}}
+
+/* TO Acolher — orientações à equipe */
+#acolher-care-guidance textarea{min-height:76px;resize:vertical}
+#acolher-care-guidance .acolher-mini{line-height:1.6}
+#acolher-care-guidance button{max-width:100%;white-space:normal}
 </style></head><body><header><h2>TO Kids PRO 7.0</h2><div>Acesso seguro com e-mail e senha</div></header><main><section id="gate"><div class="login-intro"><strong>Plataforma de apoio à Terapia Ocupacional Pediátrica</strong><p>Organize pacientes, avaliações, planos terapêuticos, evoluções clínicas e atividades em um só lugar.</p><p><strong>7 dias gratuitos</strong> · Assinatura mensal de <strong>R$ 29,90</strong></p></div><h3>Acesse sua conta</h3><p>Informe seu e-mail e senha para entrar.</p><div id="credentials"><h3>Entrar</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Senha</label><input id="password" type="password" autocomplete="current-password"><button id="login">Entrar e abrir painel</button><button class="secondary" id="signup" type="button">Criar conta</button><div id="signup-panel" hidden style="margin-top:16px;padding:16px;border:1px solid #b7d9d0;border-radius:12px;background:#f8fcfa"><h3>Criar sua conta</h3><p>Cadastre-se com seu e-mail e uma senha segura.</p><label for="signup-email">E-mail</label><input id="signup-email" type="email" autocomplete="email"><label for="signup-password">Senha (mínimo de 12 caracteres)</label><input id="signup-password" type="password" autocomplete="new-password" minlength="12"><label for="signup-confirm">Confirmar senha</label><input id="signup-confirm" type="password" autocomplete="new-password" minlength="12"><button id="signup-submit" type="button">Confirmar cadastro</button><button id="signup-cancel" type="button" class="secondary">Cancelar</button></div><div id="signup-verify-panel" hidden style="margin-top:16px;padding:16px;border:1px solid #b7d9d0;border-radius:12px;background:#f8fcfa"><h3>Confirmar e-mail com código</h3><p>Digite o código de 8 dígitos enviado para o seu e-mail. Não é necessário clicar em links.</p><label for="signup-verify-email">E-mail cadastrado</label><input id="signup-verify-email" type="email" autocomplete="email"><label for="signup-verify-code">Código de confirmação</label><input id="signup-verify-code" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" placeholder="00000000"><button id="signup-verify-submit" type="button">Validar código</button><button id="signup-verify-resend" type="button" class="secondary">Reenviar código</button><button id="signup-verify-cancel" type="button" class="secondary">Voltar ao login</button></div><button class="secondary" id="reset">Solicitar recuperação de senha</button></div><p id="status" role="status" aria-live="polite"></p><div id="password-recovery-panel" hidden><h3>Definir nova senha</h3><p>Escolha uma senha nova para sua conta. O link de recuperação deve ter sido aberto pelo e-mail recebido.</p><label for="new-password">Nova senha (mínimo de 12 caracteres)</label><input id="new-password" type="password" autocomplete="new-password" minlength="12"><label for="confirm-new-password">Confirme a nova senha</label><input id="confirm-new-password" type="password" autocomplete="new-password" minlength="12"><button id="save-new-password" type="button">Salvar nova senha</button><button id="cancel-password-recovery" type="button" class="secondary">Voltar ao login</button><p id="recovery-status" role="status" aria-live="polite"></p></div></section><section id="access-gate" hidden role="region" aria-label="Situação do acesso"><h3>Acesso ao TO Kids PRO</h3><p id="access-message" role="status" aria-live="polite">Verificando autorização…</p><button type="button" id="access-retry" class="secondary">Verificar novamente</button><button type="button" id="access-logout" class="secondary">Sair da conta</button></section><section id="app" hidden><div class="dashboard-head"><h2>Bem-vindo ao TO Kids PRO 7.0</h2><p>Escolha um módulo para começar.</p>
 <details id="release55" class="release55" hidden aria-label="Verificações internas de validação"><summary>Verificações internas de validação</summary>
 <p><strong>Versão candidata a lançamento.</strong> Este painel não certifica a segurança do aplicativo. Continue usando somente dados fictícios até concluir as verificações.</p>
@@ -1085,19 +1090,7 @@ acolherPanel.innerHTML=`
 </details>
 <button type="button" id="acolher-save-record">Salvar registro no Supabase</button>
 <p id="acolher-feedback" role="status" aria-live="polite"></p></section>
-<section><h3>4. Linha do tempo e relatório</h3><p>Selecione a instituição e o código da criança para visualizar apenas os registros correspondentes.</p>
-<div id="acolher-history" aria-live="polite" class="acolher-history">Nenhum código selecionado.</div>
-<button type="button" class="secondary" id="acolher-refresh">Atualizar registros</button>
-<div class="acolher-report-final" role="group" aria-labelledby="acolher-report-final-title">
-<h4 id="acolher-report-final-title">Conclusão do terapeuta · Relatório completo</h4>
-<p class="acolher-mini">Preencha as observações finais antes de gerar o documento. Este rascunho permanece apenas nesta página: não é gravado automaticamente no Supabase.</p>
-<label for="acolher-report-professional">Nome do terapeuta<input id="acolher-report-professional" type="text" maxlength="160" autocomplete="name" placeholder="Nome completo do profissional"></label>
-<label for="acolher-report-registration">Registro profissional (CREFITO)<input id="acolher-report-registration" type="text" maxlength="80" placeholder="Ex.: CREFITO-8 0000/TO"></label>
-<label for="acolher-report-final-notes">Observações finais e conclusão terapêutico-ocupacional<textarea id="acolher-report-final-notes" rows="7" maxlength="10000" placeholder="Síntese da participação observada; potencialidades e barreiras; evolução T0–T1–T2; objetivos alcançados; recomendações e encaminhamentos, quando cabíveis."></textarea></label>
-<label for="acolher-report-date">Data de emissão<input id="acolher-report-date" type="date"></label>
-<p class="acolher-mini">Se as observações estiverem vazias, o relatório terá espaço em branco para preenchimento manual. A assinatura será feita após a impressão.</p>
-</div>
-<button type="button" class="secondary" id="acolher-print">Gerar relatório completo · Imprimir / PDF</button></section>
+
 <section id="acolher-library" aria-labelledby="acolher-library-title">
 <h3 id="acolher-library-title">5. Biblioteca de 200 atividades · TO Acolher</h3>
 <p>Propostas para apoiar participação e desenvolvimento em contextos de acolhimento. Selecione conforme avaliação individual, interesse da criança, oportunidades reais e condições da instituição.</p>
@@ -1111,7 +1104,46 @@ acolherPanel.innerHTML=`
 <div id="acolher-lib-list" class="acolher-lib-list"></div>
 <div class="acolher-lib-nav"><button class="secondary" type="button" id="acolher-lib-prev">← Anteriores</button><span id="acolher-lib-page" aria-live="polite"></span><button class="secondary" type="button" id="acolher-lib-next">Próximas →</button></div>
 <details class="acolher-references"><summary>Fundamentação e critérios de seleção</summary><p>Biblioteca organizada a partir dos domínios de ocupação e participação do OTPF–4 (AOTA, 2020), cuidado responsivo e oportunidades de desenvolvimento na primeira infância (OMS/UNICEF, Nurturing Care), com adaptação ao contexto institucional. Não há evidência de eficácia específica para cada uma das 200 atividades; a seleção depende de avaliação profissional e monitoramento de participação.</p><p><a href="https://doi.org/10.5014/ajot.2020.74S2001" target="_blank" rel="noopener noreferrer">AOTA — OTPF–4</a> · <a href="https://www.who.int/publications/i/item/9789240058415" target="_blank" rel="noopener noreferrer">OMS/UNICEF — Nurturing Care Handbook</a></p></details>
-</section>`;
+</section>
+<section id="acolher-care-guidance" aria-labelledby="acolher-guidance-title">
+<h3 id="acolher-guidance-title">6. Orientações para cuidadoras, mães sociais e equipe</h3>
+<p>Prepare uma folha individualizada para a criança atualmente selecionada no TO Acolher. Escolha a necessidade observada e adapte as propostas ao cotidiano da instituição. Revise sempre o texto antes de imprimir.</p>
+<p class="acolher-warning"><strong>Orientação clínica, não prescrição automática:</strong> as sugestões são adaptações educativas fundamentadas em cuidado responsivo, participação ocupacional e estudos sobre cuidadores no acolhimento. Não há ensaios de eficácia específicos para cada orientação. Não use dados identificáveis nesta versão de testes.</p>
+<div class="acolher-cols">
+<label for="acolher-guid-domain">Área prioritária observada<select id="acolher-guid-domain"><option value="">Selecione uma área</option><option value="brincar">Brincar e exploração</option><option value="vinculos">Cuidado responsivo e vínculo</option><option value="avd">Autocuidado e autonomia</option><option value="alimentacao">Participação nas refeições</option><option value="sono">Sono, descanso e transições</option><option value="sensorial">Conforto e participação sensorial</option><option value="motor">Movimento e exploração motora</option><option value="comunicacao">Comunicação e escolhas</option><option value="social">Participação social</option><option value="ambiente">Rotinas e ambiente institucional</option></select></label>
+<label for="acolher-guid-freq">Quando e com que frequência<input id="acolher-guid-freq" maxlength="350" placeholder="Ex.: durante a rotina diária, em momentos breves e flexíveis"></label>
+</div>
+<button type="button" class="secondary" id="acolher-guid-suggest">Sugerir orientação para a criança selecionada</button>
+<p class="acolher-mini" id="acolher-guid-status" role="status" aria-live="polite">Selecione uma criança fictícia no TO Acolher e uma área prioritária.</p>
+<label for="acolher-guid-goal">Objetivo funcional individualizado<textarea id="acolher-guid-goal" rows="2" maxlength="1500" placeholder="O que queremos favorecer na participação cotidiana desta criança?"></textarea></label>
+<label for="acolher-guid-instructions">O que a equipe pode fazer na rotina<textarea id="acolher-guid-instructions" rows="6" maxlength="5000" placeholder="Descreva etapas simples e concretas, adaptadas às preferências e apoios necessários desta criança."></textarea></label>
+<label for="acolher-guid-signs">O que observar e comunicar ao terapeuta<textarea id="acolher-guid-signs" rows="3" maxlength="2000" placeholder="Ex.: interesse espontâneo, sinais de conforto, escolhas, pedido de pausa e necessidades de ajuda."></textarea></label>
+<label for="acolher-guid-care">Cuidados, contraindicações e quando interromper<textarea id="acolher-guid-care" rows="3" maxlength="2000" placeholder="Ex.: respeitar recusa e limites; supervisionar; interromper diante de desconforto."></textarea></label>
+<label for="acolher-guid-context">Adaptações específicas desta criança / equipe de referência<textarea id="acolher-guid-context" rows="3" maxlength="2000" placeholder="Registre preferências, recursos disponíveis e apoios de comunicação, sem dados sensíveis desnecessários."></textarea></label>
+<div class="acolher-cols"><label for="acolher-guid-recipient">Destinatários<select id="acolher-guid-recipient"><option>Cuidadoras e mães sociais</option><option>Equipe institucional</option><option>Cuidadoras, mães sociais e equipe</option><option>Profissionais de referência</option></select></label>
+<label for="acolher-guid-review">Revisar orientações em<input id="acolher-guid-review" type="date"></label></div>
+<p class="acolher-mini">Nome, CREFITO e data serão aproveitados dos campos do relatório completo, logo abaixo. O texto da orientação é um rascunho local e não será salvo automaticamente no Supabase.</p>
+<button type="button" id="acolher-guid-print">🖨️ Gerar folha de orientações · Imprimir / PDF separado</button>
+<details class="acolher-references"><summary>📚 Referências e nível de evidência</summary><ol>
+<li>AOTA. <em>Occupational Therapy Practice Framework: Domain and Process</em> (OTPF–4), 2020. Referencial profissional de ocupações e participação. <a href="https://doi.org/10.5014/ajot.2020.74S2001" target="_blank" rel="noopener noreferrer">Fonte</a>.</li>
+<li>OMS. <em>Improving early childhood development: WHO guideline</em>, 2020. Recomenda cuidado responsivo e atividades de aprendizagem precoce, principalmente nos primeiros 3 anos. <a href="https://www.who.int/publications/i/item/97892400020986/" target="_blank" rel="noopener noreferrer">Fonte</a>.</li>
+<li>OMS/UNICEF. <em>Nurturing care handbook</em>, 2022. Orientações de implementação do cuidado responsivo e oportunidades de aprendizagem. <a href="https://www.who.int/publications/i/item/9789240058415" target="_blank" rel="noopener noreferrer">Fonte</a>.</li>
+<li><em>Intervenções para promoção do desenvolvimento infantil de crianças institucionalizadas: revisão de escopo</em>, 2025. Revisão de 17 estudos com foco em intervenções junto a cuidadores; evidência heterogênea, sem validação individual das sugestões desta página. <a href="https://doi.org/10.1590/1980-220x-reeusp-2025-0044pt" target="_blank" rel="noopener noreferrer">Fonte</a>.</li>
+</ol><p>Os materiais fundamentam os princípios gerais; não autorizam generalizar resultados para qualquer criança, idade ou instituição. O terapeuta deve individualizar e acompanhar a resposta.</p></details>
+</section>
+<section><h3>7. Linha do tempo e relatório</h3><p>Selecione a instituição e o código da criança para visualizar apenas os registros correspondentes.</p>
+<div id="acolher-history" aria-live="polite" class="acolher-history">Nenhum código selecionado.</div>
+<button type="button" class="secondary" id="acolher-refresh">Atualizar registros</button>
+<div class="acolher-report-final" role="group" aria-labelledby="acolher-report-final-title">
+<h4 id="acolher-report-final-title">Conclusão do terapeuta · Relatório completo</h4>
+<p class="acolher-mini">Preencha as observações finais antes de gerar o documento. Este rascunho permanece apenas nesta página: não é gravado automaticamente no Supabase.</p>
+<label for="acolher-report-professional">Nome do terapeuta<input id="acolher-report-professional" type="text" maxlength="160" autocomplete="name" placeholder="Nome completo do profissional"></label>
+<label for="acolher-report-registration">Registro profissional (CREFITO)<input id="acolher-report-registration" type="text" maxlength="80" placeholder="Ex.: CREFITO-8 0000/TO"></label>
+<label for="acolher-report-final-notes">Observações finais e conclusão terapêutico-ocupacional<textarea id="acolher-report-final-notes" rows="7" maxlength="10000" placeholder="Síntese da participação observada; potencialidades e barreiras; evolução T0–T1–T2; objetivos alcançados; recomendações e encaminhamentos, quando cabíveis."></textarea></label>
+<label for="acolher-report-date">Data de emissão<input id="acolher-report-date" type="date"></label>
+<p class="acolher-mini">Se as observações estiverem vazias, o relatório terá espaço em branco para preenchimento manual. A assinatura será feita após a impressão.</p>
+</div>
+<button type="button" class="secondary" id="acolher-print">Gerar relatório completo · Imprimir / PDF</button></section>`;
 const acolher$=id=>document.getElementById(id);
 let acolherInstituicoes=[],acolherCriancas=[],acolherRegistros=[],acolherSerial=0,acolherBusy=false;
 // Domínios do roteiro autoral; linguagem ocupacional, não instrumento normativo.
@@ -1198,6 +1230,60 @@ acolher$('acolher-child-select').addEventListener('change',()=>{
 const acolherKinds={avaliacao_t0:'Avaliação inicial · T0',reavaliacao_t1:'Reavaliação · T1',reavaliacao_t2:'Reavaliação · T2',plano:'Plano terapêutico',evolucao:'Evolução',observacao:'Observação'};
 const acolherFeedback=(message,err=false)=>{const el=acolher$('acolher-feedback');el.textContent=message;el.className=err?'err':''};
 const acolherEscape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Folha de orientações para a equipe: rascunho local, revisado pelo terapeuta.
+const acolherGuidanceCatalog={
+ brincar:['Favorecer iniciativa, escolha e permanência em brincadeiras significativas','Ofereça duas opções apropriadas à idade e espere a resposta. Participe apenas quando convidado(a), narrando as ações e respeitando pausas. Repetir uma brincadeira escolhida é aceitável.','Observe escolhas, engajamento espontâneo, convites para interação e sinais de cansaço.'],
+ vinculos:['Ampliar oportunidades de interação previsível e cuidado responsivo','Procure manter pessoas de referência e avisar antes de iniciar cuidados. Acompanhe gestos e sinais da criança, responda de modo calmo e consistente e permita que ela recuse contato físico. Não force abraços.','Observe sinais de conforto, busca espontânea de apoio, iniciativas de contato e preferências de interação.'],
+ avd:['Aumentar participação e escolha nas atividades de autocuidado','Na higiene ou no vestir, ofereça pequenas escolhas reais e divida a tarefa em etapas simples. Demonstre uma etapa e ofereça o apoio mínimo necessário para que a criança participe com conforto.','Observe quais etapas realiza, que ajuda solicita e se consegue escolher entre opções.'],
+ alimentacao:['Promover participação segura, previsível e sem coerção nas refeições','Mantenha ambiente tranquilo e postura segura; convide a criança a participar de tarefas compatíveis com suas habilidades. Respeite sinais de fome e saciedade. Não force alimentos nem improvise manejo de engasgo ou disfagia.','Observe conforto, escolhas, uso de utensílios, participação e eventuais sinais de dificuldade para mastigar ou engolir.'],
+ sono:['Favorecer uma rotina de descanso previsível e responsiva','Combine sinais simples antes do descanso, reduza estímulos quando necessário e mantenha uma sequência familiar. Respeite sinais de sono e necessidades individuais. Siga orientações pediátricas de sono seguro, sobretudo para bebês.','Observe sinais de relaxamento, tempo de adaptação à transição e situações que dificultam o repouso.'],
+ sensorial:['Ajustar o ambiente para maior conforto e participação','Observe quais sons, luzes, texturas ou movimentos facilitam ou dificultam a rotina. Ofereça alternativas e possibilidade de pausa, sem impor exposição sensorial ou contenção.','Observe aproximação ou afastamento espontâneo, sinais de sobrecarga e estratégias de conforto escolhidas pela criança.'],
+ motor:['Ampliar oportunidades de movimento seguro e exploração ativa','Disponibilize oportunidades de brincar no chão ou em espaços seguros, de acordo com a mobilidade e a idade. Adapte materiais e tempo à participação espontânea. Não imponha posições ou movimentos que causem dor.','Observe iniciação, alcance, deslocamento, necessidade de apoio e sinais de esforço.'],
+ comunicacao:['Ampliar possibilidades de expressar escolhas e necessidades','Fale de forma simples, aguarde o tempo de resposta e reconheça expressões por olhar, gesto, vocalização, fala ou comunicação alternativa. Ofereça escolhas reais e confirme a intenção da criança.','Observe iniciativas de comunicação, formas preferidas de resposta e situações em que precisa de apoios.'],
+ social:['Apoiar participação social respeitando o ritmo e as preferências','Convide, sem obrigar, para brincadeiras com outra criança ou cuidador(a), com materiais suficientes e apoio à alternância de turnos. Respeite a preferência por brincar sozinho(a) em alguns momentos.','Observe aproximações espontâneas, escolhas, turnos e pedidos de pausa.'],
+ ambiente:['Melhorar previsibilidade e oportunidades de participação na instituição','Organize materiais acessíveis, antecipe mudanças com sinais visuais ou verbais e permita que a criança participe de pequenas decisões da rotina. Combine a mesma estratégia entre turnos da equipe.','Observe participação nas transições, necessidade de ajuda e consistência dos apoios oferecidos.']
+};
+const acolherGuidanceRefs='AOTA (2020), OTPF-4; OMS (2020), Improving early childhood development; OMS/UNICEF (2022), Nurturing care handbook; Intervenções para promoção do desenvolvimento infantil de crianças institucionalizadas (2025), revisão de escopo.';
+const acolherGuidanceGetChild=()=>{
+ const inst=acolherInstituicoes.find(x=>x.id===acolher$('acolher-inst-select').value);
+ const child=acolherCriancas.find(x=>x.id===acolher$('acolher-child-select').value&&x.instituicao_id===inst?.id);
+ return {inst,child};
+};
+acolher$('acolher-guid-suggest').addEventListener('click',()=>{
+ const {inst,child}=acolherGuidanceGetChild();
+ const domain=acolher$('acolher-guid-domain').value;
+ const status=acolher$('acolher-guid-status');
+ if(!child){status.textContent='Primeiro selecione a instituição e o código fictício da criança no início do módulo.';return;}
+ if(!domain){status.textContent='Selecione uma área prioritária antes de gerar uma sugestão.';return;}
+ const [goal,steps,signs]=acolherGuidanceCatalog[domain];
+ // Evita sobrescrever orientações previamente individualizadas sem confirmação.
+ if(['acolher-guid-goal','acolher-guid-instructions','acolher-guid-signs'].some(id=>acolher$(id).value.trim())&&!window.confirm('Substituir o rascunho atual pelas sugestões desta área?'))return;
+ acolher$('acolher-guid-goal').value=goal+' (adaptar para '+child.codigo+', '+(child.faixa_etaria||'faixa etária não informada')+').';
+ acolher$('acolher-guid-instructions').value=steps;
+ acolher$('acolher-guid-signs').value=signs;
+ acolher$('acolher-guid-care').value='Supervisione conforme a idade e necessidade de apoio. Respeite recusa, privacidade e sinais de dor ou desconforto; interrompa a atividade nesses casos. Encaminhe preocupações clínicas à equipe responsável. Não realizar intervenções restritivas ou exposição forçada.';
+ acolher$('acolher-guid-freq').value='Integrar em oportunidades breves da rotina, respeitando interesse, cansaço e disponibilidade da criança.';
+ status.textContent='Rascunho gerado para '+child.codigo+' · '+child.faixa_etaria+'. Revise todos os campos e personalize conforme sua avaliação; nada foi salvo automaticamente.';
+});
+acolher$('acolher-guid-print').addEventListener('click',()=>{
+ const {inst,child}=acolherGuidanceGetChild();
+ const domain=acolher$('acolher-guid-domain').value;
+ if(!inst||!child||!domain){acolher$('acolher-guid-status').textContent='Selecione uma instituição, uma criança e uma área prioritária para imprimir.';return;}
+ const value=id=>acolher$(id).value.trim();
+ if(!value('acolher-guid-goal')||!value('acolher-guid-instructions')||!value('acolher-guid-care')){acolher$('acolher-guid-status').textContent='Preencha objetivo, orientações e cuidados antes de gerar a folha.';return;}
+ const esc=acolherEscape;
+ const p=(title,v)=>'<section><h2>'+esc(title)+'</h2><p>'+esc(v||'Não registrado')+'</p></section>';
+ const meta=(label,v)=>'<p><strong>'+esc(label)+':</strong> '+esc(v||'Não informado')+'</p>';
+ const prof=value('acolher-report-professional'),reg=value('acolher-report-registration');
+ const date=value('acolher-report-date')||new Date().toLocaleDateString('en-CA');
+ const label=acolher$('acolher-guid-domain').selectedOptions[0]?.textContent||domain;
+ const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TO Acolher — Orientações — '+esc(child.codigo)+'</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:11pt/1.5 Arial,sans-serif;color:#183f3d;max-width:850px;margin:28px auto;padding:0 20px}h1{font-size:24pt;color:#164b4c;margin:0}h2{font-size:12pt;color:#164b4c;margin:18px 0 6px;border-bottom:1px solid #c3dcd5;padding-bottom:4px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0}.meta{background:#eff8f5;border:1px solid #c6ded6;border-radius:7px;padding:12px}.warning{font-size:9pt;background:#fff7e5;padding:10px;margin-top:15px}.references{font-size:9pt;color:#45615a}.signature{margin-top:42px;text-align:center}.signature div:first-child{border-top:1px solid #777;width:320px;max-width:100%;margin:0 auto 8px}.toolbar{padding:10px;background:#e5f4ef;margin-bottom:15px;text-align:center}.toolbar button{background:#147d71;color:#fff;padding:12px;border:0;border-radius:6px;cursor:pointer}footer{font-size:9pt;margin-top:22px}@media print{body{margin:0;padding:0}.toolbar{display:none}section{break-inside:avoid}} </style></head><body><div class="toolbar"><button onclick="window.print()">🖨️ Imprimir / salvar em PDF</button></div><header><h1>TO Acolher</h1><p><strong>Orientações terapêutico-ocupacionais à equipe de cuidados</strong></p></header><div class="meta">'+meta('Instituição',inst.nome)+meta('Código fictício da criança',child.codigo)+meta('Faixa etária',child.faixa_etaria)+meta('Destinatários',value('acolher-guid-recipient'))+meta('Área prioritária',label)+meta('Frequência / oportunidade',value('acolher-guid-freq'))+meta('Data da orientação',date)+meta('Revisão prevista',value('acolher-guid-review'))+'</div>'+p('Objetivo funcional individualizado',value('acolher-guid-goal'))+p('Como apoiar esta criança na rotina',value('acolher-guid-instructions'))+p('O que observar e comunicar ao terapeuta',value('acolher-guid-signs'))+p('Cuidados e quando interromper',value('acolher-guid-care'))+p('Adaptações específicas e alinhamento da equipe',value('acolher-guid-context'))+'<section class="references"><h2>Referências que orientam os princípios gerais</h2><p>'+esc(acolherGuidanceRefs)+'</p><p><strong>Limite:</strong> recomendações individualizadas pelo terapeuta, não protocolo validado nem orientação médica.</p></section><p class="warning"><strong>DOCUMENTO DE TESTE:</strong> usar somente com dados fictícios até validação de segurança, regras institucionais e LGPD.</p><div class="signature"><div></div><strong>'+esc(prof||'Terapeuta ocupacional')+'</strong><p>'+esc(reg||'Registro profissional / CREFITO')+'</p><p>Assinatura do profissional</p></div><footer>TO Acolher · Material de orientação clínica sujeito a revisão e acompanhamento.</footer></body></html>';
+ const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='TO_Acolher_orientacoes_equipe_'+String(child.codigo).replace(/[^a-z0-9_-]/gi,'_')+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ acolher$('acolher-guid-status').textContent='Folha de orientações gerada. Abra o HTML baixado e clique em Imprimir / salvar em PDF.';
+});
+
 acolher$('acolher-record-date').value=new Date().toLocaleDateString('en-CA');
 function acolherSelect(el,rows,placeholder,text,value){const previous=el.value;el.replaceChildren();const start=new Option(placeholder,'');el.add(start);for(const row of rows)el.add(new Option(text(row),value(row)));if(rows.some(r=>value(r)===previous))el.value=previous;else if(rows.length===1)el.value=value(rows[0]);}
 function acolherDraw(){
