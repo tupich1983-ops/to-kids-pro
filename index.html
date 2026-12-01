@@ -776,9 +776,22 @@ function updateActivePatientUI(){
  const p=patientRows.find(x=>x.id===selectedPatientId);
  const msg=p?'Paciente ativo: '+p.nome+' • '+ageLabel(p)+' • '+(p.dados?.diagnostico||'Diagnóstico não informado'):'Nenhum paciente ativo. Abra um paciente em Pacientes.';
  let bar=$('activepatientbar');
- if(!bar){bar=document.createElement('div');bar.id='activepatientbar';bar.style.cssText='background:#e1f3ee;border:1px solid #7bc5b5;border-radius:10px;padding:12px 15px;margin:8px 0;font-weight:700';$('dashboard').insertAdjacentElement('beforebegin',bar)}
+ if(!bar){
+   bar=document.createElement('div');
+   bar.id='activepatientbar';
+   bar.setAttribute('role','status');
+   bar.style.cssText='background:#e1f3ee;border:1px solid #7bc5b5;border-radius:10px;padding:12px 15px;margin:12px 0;font-weight:700;color:#164b4c';
+ }
+ // O contexto do paciente pertence somente à página Pacientes,
+ // imediatamente antes do formulário 'Pacientes fictícios — Supabase'.
+ const patientDestination=$('page-patients');
+ if(patientDestination){
+   const patientForm=patientDestination.querySelector('section');
+   if(patientForm)patientDestination.insertBefore(bar,patientForm);
+   else patientDestination.appendChild(bar);
+ }
  bar.textContent=msg;
- bar.hidden = document.querySelector('.dashboard-tile.active')?.dataset.page === 'acolher';
+ bar.hidden=!p;
  if($('resourcepatient'))$('resourcepatient').textContent=p?'Consultando recursos para '+p.nome+' ('+ageLabel(p)+'). Diagnóstico informado: '+(p.dados?.diagnostico||'não informado')+'. A seleção é compartilhada com a Central Clínica; os recursos antigos continuam apenas locais.':'Selecione um paciente no módulo Pacientes.';
 }
 // Mantém o paciente do prontuário visível no módulo legado, inclusive
