@@ -1084,7 +1084,7 @@ acolherPanel.innerHTML=`
 <label>Foco inicial de participação<textarea id="acolher-child-focus" maxlength="700" rows="2" placeholder="Ex.: rotinas, brincadeiras, participação nas atividades diárias"></textarea></label>
 <button type="button" id="acolher-add-child">Cadastrar criança</button>
 <label for="acolher-child-select">Criança acompanhada</label><select id="acolher-child-select"><option value="">Selecione uma instituição primeiro</option></select>
-<div id="acolher-child-details" class="acolher-mini" aria-live="polite"></div><div id="acolher-own-context" class="acolher-warning" role="status" aria-live="polite">Selecione uma instituição e uma criança fictícia do TO Acolher. Este módulo não utiliza o paciente ativo do TO Kids PRO.</div></section>
+<div id="acolher-child-details" class="acolher-mini" aria-live="polite"></div><button type="button" class="secondary" id="acolher-remove-child">Excluir / arquivar paciente</button><label><input type="checkbox" id="acolher-show-archived"> Mostrar pacientes arquivados</label><div id="acolher-own-context" class="acolher-warning" role="status" aria-live="polite">Selecione uma instituição e uma criança fictícia do TO Acolher. Este módulo não utiliza o paciente ativo do TO Kids PRO.</div></section>
 <section><h3>3. Avaliação, plano e evolução</h3><p>Registros descritivos de participação, barreiras, apoios e conquistas. T0, T1 e T2 são momentos de acompanhamento, não um instrumento psicométrico.</p>
 <div class="acolher-cols"><label>Tipo de registro<select id="acolher-record-type"><option value="avaliacao_t0">Avaliação inicial · T0</option><option value="reavaliacao_t1">Reavaliação · T1</option><option value="reavaliacao_t2">Reavaliação · T2</option><option value="plano">Plano terapêutico ocupacional</option><option value="evolucao">Evolução terapêutica</option><option value="observacao">Observação sobre participação</option></select></label><label>Data<input type="date" id="acolher-record-date"></label></div>
 <label>Participação e observações funcionais<textarea id="acolher-record-part" rows="3" maxlength="2500" placeholder="Descreva atividades, oportunidades e participação observada"></textarea></label>
@@ -1114,7 +1114,7 @@ acolherPanel.innerHTML=`
 </ol>
 <p>O uso clínico exige avaliação profissional individualizada, complementação com instrumentos validados quando pertinentes e revisão ética, jurídica e de segurança antes de dados reais.</p>
 </details>
-<button type="button" id="acolher-save-record">Salvar registro no Supabase</button>
+<p id="acolher-edit-status" role="status"></p><button type="button" id="acolher-save-record">Salvar registro no Supabase</button> <button type="button" class="secondary" id="acolher-cancel-edit" hidden>Cancelar edição</button>
 <p id="acolher-feedback" role="status" aria-live="polite"></p></section>
 
 <section id="acolher-library" aria-labelledby="acolher-library-title">
@@ -1277,6 +1277,7 @@ acolher$('acolher-child-select').addEventListener('change',()=>{
  if(['0-11 meses','1-2 anos','3-5 anos','6-8 anos'].includes(age)){acolher$('acolher-lib-age').value=age;acolherLibPage=0;acolherRenderLibrary();}
 });
 
+let acolherEditing=null;
 const acolherKinds={avaliacao_t0:'Avaliação inicial · T0',reavaliacao_t1:'Reavaliação · T1',reavaliacao_t2:'Reavaliação · T2',plano:'Plano terapêutico',evolucao:'Evolução',observacao:'Observação'};
 const acolherFeedback=(message,err=false)=>{const el=acolher$('acolher-feedback');el.textContent=message;el.className=err?'err':''};
 const acolherEscape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1327,6 +1328,7 @@ acolher$('acolher-guid-save').addEventListener('click',async()=>{
  const {inst,child}=acolherGuidanceGetChild();
  const domain=acolher$('acolher-guid-domain').value;
  const read=id=>acolher$(id).value.trim();
+ if(child?.arquivado_em){status.textContent='Restaure o paciente antes de salvar.';return;}
  if(!inst||!child||!domain){status.textContent='Selecione a instituição, o código fictício da criança e a área prioritária.';return;}
  if(acolherGuidanceDraftChildId&&acolherGuidanceDraftChildId!==child.id){status.textContent='A criança selecionada mudou. Gere ou revise a orientação especificamente para esta criança antes de salvar.';return;}
  const goal=read('acolher-guid-goal'),steps=read('acolher-guid-instructions'),safety=read('acolher-guid-care');
@@ -1399,9 +1401,10 @@ acolher$('acolher-record-date').value=new Date().toLocaleDateString('en-CA');
 function acolherSelect(el,rows,placeholder,text,value){const previous=el.value;el.replaceChildren();const start=new Option(placeholder,'');el.add(start);for(const row of rows)el.add(new Option(text(row),value(row)));if(rows.some(r=>value(r)===previous))el.value=previous;else if(rows.length===1)el.value=value(rows[0]);}
 function acolherDraw(){
  const inst=acolher$('acolher-inst-select');acolherSelect(inst,acolherInstituicoes,'Selecione uma instituição',r=>r.nome+(r.municipio?' · '+r.municipio:''),r=>r.id);
- const children=acolherCriancas.filter(c=>c.instituicao_id===inst.value);
- const sel=acolher$('acolher-child-select');acolherSelect(sel,children,'Selecione uma criança',r=>acolherNomeCrianca(r)+' · '+r.faixa_etaria,r=>r.id);
+ const children=acolherCriancas.filter(c=>c.instituicao_id===inst.value&&(acolher$('acolher-show-archived').checked||!c.arquivado_em));
+ const sel=acolher$('acolher-child-select');acolherSelect(sel,children,'Selecione uma criança',r=>acolherNomeCrianca(r)+' · '+r.faixa_etaria+(r.arquivado_em?' · Arquivado':''),r=>r.id);
  const child=children.find(c=>c.id===sel.value);
+ acolher$('acolher-remove-child').disabled=!child;acolher$('acolher-remove-child').textContent=child?.arquivado_em?'Restaurar paciente':'Excluir / arquivar paciente';
  acolher$('acolher-child-details').textContent=child?('Nascimento: '+(child.data_nascimento?child.data_nascimento.split('-').reverse().join('/'):'Não informado')+' · Foco de participação: '+(child.foco_participacao||'Não informado')):'Nenhuma criança selecionada.';
  acolher$('acolher-own-context').textContent=child?('TO Acolher · Instituição: '+(acolherInstituicoes.find(i=>i.id===inst.value)?.nome||'')+' · Criança: '+acolherNomeCrianca(child)+' · '+child.faixa_etaria):'TO Acolher · Selecione instituição e código fictício. O paciente ativo do TO Kids PRO não é compartilhado com este módulo.';
  const history=acolher$('acolher-history');history.replaceChildren();
@@ -1414,7 +1417,11 @@ function acolherDraw(){
   const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='📄 Baixar cópia emitida · Imprimir / PDF';
   btn.onclick=()=>acolherDownloadReportHtml(stored.html||'',stored.codigo_crianca||child.codigo);
   details.append(btn);
- }else acolherEvalAppend(details,record.avaliacao_detalhada);history.append(details)}
+ }else {acolherEvalAppend(details,record.avaliacao_detalhada);
+ if(['avaliacao_t0','plano'].includes(record.tipo)){
+ const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent=record.tipo==='plano'?'Editar PTOI':'Editar avaliação inicial';btn.disabled=!!child.arquivado_em;btn.onclick=()=>acolherStartEdit(record);details.append(btn);
+ const revisions=record.avaliacao_detalhada?.revisoes||[];if(revisions.length){const hist=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Histórico de correções ('+revisions.length+')';hist.append(sum);for(const rev of revisions){const p=document.createElement('pre');p.style.whiteSpace='pre-wrap';p.textContent=JSON.stringify(rev,null,2);hist.append(p)}details.append(hist)}
+ }}history.append(details)}
 }
 async function acolherLoad(){
  if(!client||!clinicalSessionOwner)return;
@@ -1424,7 +1431,7 @@ async function acolherLoad(){
   const {data:auth,error:authErr}=await client.auth.getUser();if(authErr||auth?.user?.id!==owner)throw Error('Sua sessão não está confirmada. Entre novamente.');
   const [i,c,r]=await Promise.all([
    client.from('acolher_instituicoes').select('id,nome,municipio').order('nome'),
-   client.from('acolher_criancas').select('id,instituicao_id,codigo,nome,data_nascimento,faixa_etaria,foco_participacao').order('nome'),
+   client.from('acolher_criancas').select('id,instituicao_id,codigo,nome,data_nascimento,faixa_etaria,foco_participacao,arquivado_em').order('nome'),
    client.from('acolher_registros').select('id,instituicao_id,crianca_id,tipo,data_registro,participacao,objetivos,apoios,avaliacao_detalhada,criado_em').order('data_registro',{ascending:false}).limit(500)
   ]);
   if(owner!==clinicalSessionOwner||token!==acolherSerial)return;
@@ -1446,6 +1453,7 @@ async function acolherSave(table,payload,done){
  finally{acolherBusy=false}
 }
 function acolherGuidanceContextChanged(){
+ acolherCancelEdit();
  acolherGuidanceDraftChildId=null;
  for(const id of ['acolher-guid-goal','acolher-guid-instructions','acolher-guid-signs','acolher-guid-care','acolher-guid-context','acolher-guid-freq','acolher-guid-review'])acolher$(id).value='';
  acolher$('acolher-guid-domain').value='';
@@ -1469,7 +1477,28 @@ acolher$('acolher-add-child').onclick=async()=>{
   acolher$('acolher-child-name').value='';acolher$('acolher-child-birth').value='';acolher$('acolher-child-focus').value='';
  });
 };
-acolher$('acolher-save-record').onclick=async()=>{const instituicao_id=acolher$('acolher-inst-select').value,crianca_id=acolher$('acolher-child-select').value;const tipo=acolher$('acolher-record-type').value,data_registro=acolher$('acolher-record-date').value,participacao=acolher$('acolher-record-part').value.trim(),objetivos=acolher$('acolher-record-goals').value.trim(),apoios=acolher$('acolher-record-support').value.trim();if(!instituicao_id||!crianca_id)return acolherFeedback('Selecione uma instituição e uma criança fictícia.',true);const avaliacao_detalhada=acolherIsEval()?acolherEvalSnapshot():null;const hasDomains=avaliacao_detalhada?.dominios?.some(d=>d.situacao||d.observacao);if(!data_registro||(!participacao&&!objetivos&&!apoios&&!hasDomains))return acolherFeedback('Informe data e pelo menos uma descrição ou domínio avaliado.',true);await acolherSave('acolher_registros',{instituicao_id,crianca_id,tipo,data_registro,participacao,objetivos,apoios,avaliacao_detalhada},()=>{for(const id of ['acolher-record-part','acolher-record-goals','acolher-record-support'])acolher$(id).value='';acolherEvalClear()})};
+function acolherCancelEdit(){
+ if(!acolherEditing)return;acolherEditing=null;acolher$('acolher-record-type').disabled=false;acolher$('acolher-save-record').textContent='Salvar registro no Supabase';acolher$('acolher-cancel-edit').hidden=true;acolher$('acolher-edit-status').textContent='';for(const id of ['acolher-record-part','acolher-record-goals','acolher-record-support'])acolher$(id).value='';acolher$('acolher-record-date').value=new Date().toLocaleDateString('en-CA');acolherEvalClear();acolherToggleEval();
+}
+function acolherStartEdit(r){
+ if(acolherBusy)return;if(acolherEditing&&!confirm('Descartar a edição atual?'))return;
+ acolherEditing={...r,owner:clinicalSessionOwner};acolher$('acolher-record-type').value=r.tipo;acolher$('acolher-record-type').disabled=true;acolherToggleEval();acolher$('acolher-record-date').value=r.data_registro;acolher$('acolher-record-part').value=r.participacao||'';acolher$('acolher-record-goals').value=r.objetivos||'';acolher$('acolher-record-support').value=r.apoios||'';acolherEvalClear();const d=r.avaliacao_detalhada||{};
+ for(const [id,k] of [['source','fontes'],['context','contexto'],['strengths','potencialidades'],['priorities','prioridades']])acolher$('acolher-eval-'+id).value=d[k]||'';
+ for(const domain of d.dominios||[]){const st=acolher$('acolher-eval-status-'+domain.id),note=acolher$('acolher-eval-note-'+domain.id);if(st)st.value=domain.situacao||'';if(note)note.value=domain.observacao||'';}
+ acolher$('acolher-edit-status').textContent='Editando '+acolherKinds[r.tipo]+' de '+r.data_registro+'. As evoluções e relatórios já emitidos serão preservados.';acolher$('acolher-save-record').textContent='Salvar alterações';acolher$('acolher-cancel-edit').hidden=false;acolher$('acolher-record-type').scrollIntoView({behavior:'smooth',block:'center'});
+}
+acolher$('acolher-cancel-edit').onclick=acolherCancelEdit;
+acolher$('acolher-show-archived').onchange=()=>{acolherCancelEdit();acolherDraw()};
+acolher$('acolher-remove-child').onclick=async()=>{
+ if(acolherBusy||!client||!clinicalSessionOwner)return;const {inst,child}=acolherGuidanceGetChild();if(!child||!inst)return;
+ const restoring=!!child.arquivado_em;const msg=restoring?'Restaurar este paciente?':'Excluir o cadastro se não houver registros clínicos; se houver, arquivar e preservar o prontuário. Confirma?';if(!confirm(msg))return;
+ const owner=clinicalSessionOwner;acolherBusy=true;try{const {data:auth,error:ae}=await client.auth.getUser();if(ae||auth?.user?.id!==owner||owner!==clinicalSessionOwner)throw Error('Sessão alterada.');const {data,error}=await client.rpc('acolher_remover_ou_restaurar',{p_crianca:child.id,p_instituicao:inst.id,p_restaurar:restoring});if(error)throw error;acolherCancelEdit();await acolherLoad();acolherFeedback(data==='excluido'?'Cadastro excluído.':data==='restaurado'?'Paciente restaurado.':'Paciente arquivado. Prontuário preservado.');}catch(e){acolherFeedback('Não foi possível concluir: '+e.message,true)}finally{acolherBusy=false}
+};
+async function acolherUpdateRecord(payload){
+ const r=acolherEditing;if(!r||acolherBusy)return;const owner=clinicalSessionOwner;if(!owner||owner!==r.owner||r.crianca_id!==payload.crianca_id||r.instituicao_id!==payload.instituicao_id||r.tipo!==payload.tipo)return acolherFeedback('Seleção ou sessão mudou. Cancele e reabra o registro.',true);
+ if(!confirm('Salvar a correção deste registro? A versão anterior ficará no histórico.'))return;acolherBusy=true;try{const {data:auth,error:ae}=await client.auth.getUser();if(ae||auth?.user?.id!==owner||owner!==clinicalSessionOwner)throw Error('Sessão alterada.');const {data,error}=await client.rpc('acolher_corrigir_registro',{p_id:r.id,p_crianca:r.crianca_id,p_instituicao:r.instituicao_id,p_tipo:r.tipo,p_data:payload.data_registro,p_participacao:payload.participacao,p_objetivos:payload.objetivos,p_apoios:payload.apoios,p_avaliacao:payload.avaliacao_detalhada,p_anterior:{data_registro:r.data_registro,participacao:r.participacao,objetivos:r.objetivos,apoios:r.apoios,avaliacao_detalhada:r.avaliacao_detalhada}});if(error)throw error;if(!data)throw Error('Correção não confirmada.');acolherCancelEdit();await acolherLoad();acolherFeedback('Alterações salvas. Versão anterior e evoluções preservadas.');}catch(e){acolherFeedback('Não foi possível corrigir: '+e.message,true)}finally{acolherBusy=false}
+}
+acolher$('acolher-save-record').onclick=async()=>{const instituicao_id=acolher$('acolher-inst-select').value,crianca_id=acolher$('acolher-child-select').value;const tipo=acolher$('acolher-record-type').value,data_registro=acolher$('acolher-record-date').value,participacao=acolher$('acolher-record-part').value.trim(),objetivos=acolher$('acolher-record-goals').value.trim(),apoios=acolher$('acolher-record-support').value.trim();if(!instituicao_id||!crianca_id)return acolherFeedback('Selecione uma instituição e uma criança fictícia.',true);const avaliacao_detalhada=acolherIsEval()?acolherEvalSnapshot():null;const hasDomains=avaliacao_detalhada?.dominios?.some(d=>d.situacao||d.observacao);if(!data_registro||(!participacao&&!objetivos&&!apoios&&!hasDomains))return acolherFeedback('Informe data e pelo menos uma descrição ou domínio avaliado.',true);if(acolherCriancas.find(c=>c.id===crianca_id)?.arquivado_em)return acolherFeedback('Restaure o paciente antes de registrar.',true);if(acolherEditing)return acolherUpdateRecord({instituicao_id,crianca_id,tipo,data_registro,participacao,objetivos,apoios,avaliacao_detalhada});await acolherSave('acolher_registros',{instituicao_id,crianca_id,tipo,data_registro,participacao,objetivos,apoios,avaliacao_detalhada},()=>{for(const id of ['acolher-record-part','acolher-record-goals','acolher-record-support'])acolher$(id).value='';acolherEvalClear()})};
 acolher$('acolher-refresh').onclick=acolherLoad;
 acolher$('acolher-report-date').value=new Date().toLocaleDateString('en-CA');
 function acolherBuildReportSnapshot(){
