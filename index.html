@@ -1085,7 +1085,11 @@ acolherPanel.innerHTML=`
 <button type="button" id="acolher-add-child">Cadastrar criança</button>
 <label for="acolher-child-select">Criança acompanhada</label><select id="acolher-child-select"><option value="">Selecione uma instituição primeiro</option></select>
 <div id="acolher-child-details" class="acolher-mini" aria-live="polite"></div><button type="button" class="secondary" id="acolher-remove-child">Excluir / arquivar paciente</button><label><input type="checkbox" id="acolher-show-archived"> Mostrar pacientes arquivados</label><div id="acolher-own-context" class="acolher-warning" role="status" aria-live="polite">Selecione uma instituição e uma criança fictícia do TO Acolher. Este módulo não utiliza o paciente ativo do TO Kids PRO.</div></section>
-<section><h3>3. Avaliação, plano e evolução</h3><p>Registros descritivos de participação, barreiras, apoios e conquistas. T0, T1 e T2 são momentos de acompanhamento, não um instrumento psicométrico.</p>
+<section id="acolher-timeline"><h3>3. Linha do tempo</h3><p>Selecione a instituição e o código da criança para visualizar apenas os registros correspondentes.</p>
+<div id="acolher-history" aria-live="polite" class="acolher-history">Nenhum código selecionado.</div>
+<button type="button" class="secondary" id="acolher-refresh">Atualizar registros</button>
+</section>
+<section><h3>4. Avaliação, plano e evolução</h3><p>Registros descritivos de participação, barreiras, apoios e conquistas. T0, T1 e T2 são momentos de acompanhamento, não um instrumento psicométrico.</p>
 <div class="acolher-cols"><label>Tipo de registro<select id="acolher-record-type"><option value="avaliacao_t0">Avaliação inicial · T0</option><option value="reavaliacao_t1">Reavaliação · T1</option><option value="reavaliacao_t2">Reavaliação · T2</option><option value="plano">Plano terapêutico ocupacional</option><option value="evolucao">Evolução terapêutica</option><option value="observacao">Observação sobre participação</option></select></label><label>Data<input type="date" id="acolher-record-date"></label></div>
 <label>Participação e observações funcionais<textarea id="acolher-record-part" rows="3" maxlength="2500" placeholder="Descreva atividades, oportunidades e participação observada"></textarea></label>
 <label>Objetivos individualizados e indicadores observáveis<textarea id="acolher-record-goals" rows="3" maxlength="2500" placeholder="Ex.: envolver-se espontaneamente em uma brincadeira compartilhada"></textarea></label>
@@ -1162,9 +1166,7 @@ acolherPanel.innerHTML=`
 <li><em>Intervenções para promoção do desenvolvimento infantil de crianças institucionalizadas: revisão de escopo</em>, 2025. Revisão de 17 estudos com foco em intervenções junto a cuidadores; evidência heterogênea, sem validação individual das sugestões desta página. <a href="https://doi.org/10.1590/1980-220x-reeusp-2025-0044pt" target="_blank" rel="noopener noreferrer">Fonte</a>.</li>
 </ol><p>Os materiais fundamentam os princípios gerais; não autorizam generalizar resultados para qualquer criança, idade ou instituição. O terapeuta deve individualizar e acompanhar a resposta.</p></details>
 </section>
-<section><h3>7. Linha do tempo e relatório</h3><p>Selecione a instituição e o código da criança para visualizar apenas os registros correspondentes.</p>
-<div id="acolher-history" aria-live="polite" class="acolher-history">Nenhum código selecionado.</div>
-<button type="button" class="secondary" id="acolher-refresh">Atualizar registros</button>
+<section><h3>7. Relatório completo</h3><p>Gere ou salve o relatório da criança selecionada.</p>
 <div class="acolher-report-final" role="group" aria-labelledby="acolher-report-final-title">
 <h4 id="acolher-report-final-title">Conclusão do terapeuta · Relatório completo</h4>
 <p class="acolher-mini">Preencha as observações finais antes de gerar o documento. Este rascunho permanece apenas nesta página: não é gravado automaticamente no Supabase.</p>
