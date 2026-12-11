@@ -1104,7 +1104,7 @@ acolherPanel.innerHTML=`
 <div class="acolher-cols"><label>Nome fictício da instituição<input id="acolher-inst-name" maxlength="140" placeholder="Ex.: Instituição Exemplo A"></label><label>Município (opcional)<input id="acolher-inst-city" maxlength="100" placeholder="Ex.: Ponta Grossa"></label></div>
 <button type="button" id="acolher-add-inst">Cadastrar instituição</button>
 <label for="acolher-inst-select">Instituição em acompanhamento</label><select id="acolher-inst-select"><option value="">Selecione uma instituição</option></select></section>
-<section><h3>2. Crianças acompanhadas</h3><div class="history" role="status" aria-live="polite"><strong>Total de atendimentos de Terapia Ocupacional: <span id="acolher-total-atendimentos">—</span></strong><p class="acolher-mini">Acumulado de todas as crianças e instituições da sua conta: um por cadastro de criança e um por registro clínico salvo.</p></div><p>Cadastre a criança e selecione a faixa etária. Use apenas dados fictícios até validar a proteção das informações pessoais.</p>
+<section><h3>2. Crianças acompanhadas</h3><div class="history" role="status" aria-live="polite"><strong>Total de atendimentos de Terapia Ocupacional: <span id="acolher-total-atendimentos">—</span></strong><p class="acolher-mini">Acumulado de todas as crianças e instituições da sua conta: um por registro clínico salvo. O cadastro isolado da criança não conta como atendimento.</p></div><p>Cadastre a criança e selecione a faixa etária. Use apenas dados fictícios até validar a proteção das informações pessoais.</p>
 <div class="acolher-cols acolher-child-fields"><label>Nome da criança<input id="acolher-child-name" maxlength="140" autocomplete="off" placeholder="Nome da criança"></label><label>Data de nascimento<input id="acolher-child-birth" type="date"></label><label>Faixa etária<select id="acolher-child-age"><option>0-11 meses</option><option>1-2 anos</option><option selected>3-5 anos</option><option>6-8 anos</option><option>9-12 anos</option><option>13-17 anos</option></select></label></div>
 <label>Foco inicial de participação<textarea id="acolher-child-focus" maxlength="700" rows="2" placeholder="Ex.: rotinas, brincadeiras, participação nas atividades diárias"></textarea></label>
 <button type="button" id="acolher-add-child">Cadastrar criança</button>
@@ -1450,9 +1450,9 @@ function acolherDraw(){
  const revisions=record.avaliacao_detalhada?.revisoes||[];if(revisions.length){const hist=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Histórico de correções ('+revisions.length+')';hist.append(sum);for(const rev of revisions){const p=document.createElement('pre');p.style.whiteSpace='pre-wrap';p.textContent=JSON.stringify(rev,null,2);hist.append(p)}details.append(hist)}
  }}history.append(details)}
 }
-function acolherAttendanceTotal(children,records){
- if(children.error||records.error||!Number.isSafeInteger(children.count)||!Number.isSafeInteger(records.count))return 'Indisponível';
- return (children.count+records.count).toLocaleString('pt-BR');
+function acolherAttendanceTotal(records){
+ if(records.error||!Number.isSafeInteger(records.count)||records.count<0)return 'Indisponível';
+ return records.count.toLocaleString('pt-BR');
 }
 async function acolherLoad(){
  if(!client||!clinicalSessionOwner)return;
@@ -1461,17 +1461,16 @@ async function acolherLoad(){
  acolherFeedback('Carregando informações protegidas…');
  try{
   const {data:auth,error:authErr}=await client.auth.getUser();if(authErr||auth?.user?.id!==owner)throw Error('Sua sessão não está confirmada. Entre novamente.');
-  const [i,c,r,childCount,recordCount]=await Promise.all([
+  const [i,c,r,recordCount]=await Promise.all([
    client.from('acolher_instituicoes').select('id,nome,municipio').order('nome'),
    client.from('acolher_criancas').select('id,instituicao_id,codigo,nome,data_nascimento,faixa_etaria,foco_participacao,arquivado_em').order('nome'),
    client.from('acolher_registros').select('id,instituicao_id,crianca_id,tipo,data_registro,participacao,objetivos,apoios,avaliacao_detalhada,criado_em').order('data_registro',{ascending:false}).limit(500),
-   client.from('acolher_criancas').select('id',{count:'exact',head:true}).eq('owner_id',owner),
    client.from('acolher_registros').select('id',{count:'exact',head:true}).eq('owner_id',owner)
   ]);
   if(owner!==clinicalSessionOwner||token!==acolherSerial)return;
   for(const response of [i,c,r])if(response.error)throw response.error;
   acolherInstituicoes=i.data||[];acolherCriancas=c.data||[];acolherRegistros=r.data||[];
-  acolher$('acolher-total-atendimentos').textContent=acolherAttendanceTotal(childCount,recordCount);
+  acolher$('acolher-total-atendimentos').textContent=acolherAttendanceTotal(recordCount);
   acolherDraw();if(instSelected&&acolherInstituicoes.some(x=>x.id===instSelected)){acolher$('acolher-inst-select').value=instSelected;acolherDraw()}
   if(childSelected&&acolherCriancas.some(x=>x.id===childSelected)){acolher$('acolher-child-select').value=childSelected;acolherDraw()}
   acolherFeedback('Dados carregados. Nesta versão os registros são individuais por conta e instituição. A linha do tempo exibe até 500 registros recentes.');
