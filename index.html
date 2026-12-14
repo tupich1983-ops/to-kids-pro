@@ -3624,4 +3624,240 @@ window.__fecharEducar=hideEducator;
 // O módulo é aberto exclusivamente pelo botão do painel após o login principal.
 if(location.hash==='#to-educar')history.replaceState(null,'',location.pathname+location.search);
 })();
+</script>
+<script id="tokids-voice-dictation">
+/* TO Kids PRO + TO Acolher — ditado por voz em português (sem gravar áudio no app). */
+(function () {
+  'use strict';
+  if (window.__tokidsVoiceInstalled) return;
+  window.__tokidsVoiceInstalled = true;
+  const lang = 'pt-BR';
+  const selector = 'textarea, input:not([type]), input[type="text"], input[type="search"]';
+  const statusText = 'Revise o texto antes de salvar.';
+  const enrolled = new WeakMap();
+  const installedDocs = new WeakSet();
+  let active = null;
+  const css = `
+    .to-voice-wrap{display:flex;align-items:flex-start;gap:6px;min-width:0;width:100%;position:relative}
+    .to-voice-wrap>input,.to-voice-wrap>textarea{flex:1 1 auto;width:100%;min-width:0;max-width:100%}
+    .to-voice-wrap>.to-voice-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:#145e53;background:#e4f2ed;border:1px solid #a7d1c5;border-radius:8px;padding:6px 8px;margin:5px 0 0;min-height:44px;min-width:44px;font:600 12px/1.2 system-ui;white-space:nowrap;cursor:pointer}
+    .to-voice-wrap>.to-voice-btn[aria-pressed="true"]{background:#a32132;color:#fff;border-color:#a32132}
+    .to-voice-wrap>.to-voice-btn:disabled{opacity:.5;cursor:not-allowed}
+    .to-voice-wrap>.to-voice-btn svg{width:17px;height:17px;flex:none}
+    .to-voice-wrap>.to-voice-btn:focus-visible{outline:3px solid #db9c36;outline-offset:2px}
+    .to-voice-wrap:has(>input[hidden]),.to-voice-wrap:has(>textarea[hidden]){display:none!important}
+    .to-voice-msg{display:block;grid-column:1/-1;color:#44655e;font:500 12px/1.4 system-ui;margin:4px 0 0;overflow-wrap:anywhere}
+    .to-voice-msg[hidden]{display:none!important}
+    @media(max-width:480px){.to-voice-wrap>.to-voice-btn{padding:6px;min-width:44px}.to-voice-btn .to-voice-word{font-size:11px}}
+    @media print{.to-voice-btn,.to-voice-msg{display:none!important}.to-voice-wrap{display:block!important}}
+  `;
+  function eligible(field, doc) {
+    if (!field.matches(selector) || field.readOnly || field.disabled) return false;
+    if (doc === document && !field.closest('#app')) return false;
+    if (field.closest('#gate,#access-gate,#public-subscription,#password-recovery-panel,[data-no-dictation]')) return false;
+    const key = [field.id, field.name, field.autocomplete, field.inputMode].join(' ');
+    return !/(?:password|senha|auth|login|subscription|assinatura|one-time-code|token|verification|verify|numeric)/i.test(key);
+  }
+  function visible(field) {
+    return field.isConnected && !field.disabled && !field.readOnly &&
+      field.getClientRects().length > 0 && field.ownerDocument.defaultView.getComputedStyle(field).visibility !== 'hidden' &&
+      !field.closest('[hidden],[inert]');
+  }
+  function message(entry, value) {
+    entry.status.hidden = !value;
+    entry.status.textContent = value || '';
+  }
+  function buttonState(entry, on, label) {
+    entry.btn.setAttribute('aria-pressed', String(on));
+    entry.btn.querySelector('.to-voice-word').textContent = label || (on ? 'Parar' : 'Ditar');
+    entry.btn.title = on ? 'Parar o ditado' : 'Ditar em português';
+    entry.btn.setAttribute('aria-label', (on ? 'Parar ditado: ' : 'Ditar: ') + entry.label);
+  }
+  function finish(s, note) {
+    if (active !== s) return;
+    active = null;
+    buttonState(s.entry, false);
+    message(s.entry, note || (s.count ? 'Ditado concluído. ' + statusText : 'Ditado encerrado.'));
+  }
+  function abort(note) {
+    if (!active) return;
+    const s = active;
+    finish(s, note || 'Ditado interrompido. O texto já inserido foi preservado.');
+    try { s.rec?.abort(); } catch (_) {}
+  }
+  function canContinue(s) {
+    return active === s && visible(s.field) && s.field.value === s.lastValue &&
+      (s.field.ownerDocument === document || visibleFrame());
+  }
+  function visibleFrame() {
+    const frame = document.getElementById('frame');
+    return !!frame && frame.isConnected && frame.getClientRects().length > 0 && !frame.closest('[hidden]');
+  }
+  function append(s, phrase) {
+    if (!canContinue(s)) { if (active === s) abort('Ditado interrompido porque o campo ou contexto mudou.'); return; }
+    const f = s.field;
+    const words = phrase.trim();
+    if (!words) return;
+    const sep = f.value && !/\s$/.test(f.value) ? ' ' : '';
+    const add = sep + words;
+    const room = f.maxLength < 0 ? add.length : Math.max(0, f.maxLength - f.value.length);
+    if (room < add.length) {
+      finish(s,'Limite de caracteres atingido. Revise o campo ou continue em outro.');
+      try { s.rec.abort(); } catch (_) {}
+      return;
+    }
+    f.value += add;
+    s.lastValue = f.value;
+    s.count++;
+    const W = f.ownerDocument.defaultView;
+    f.dispatchEvent(new W.Event('input', {bubbles:true}));
+    // Alguns campos dinâmicos usam change; ao encerrar, o fluxo normal continua.
+  }
+  function startRecognition(s, Recognition, local) {
+    if (!canContinue(s)) return abort('Campo alterado. Clique em Ditar novamente.');
+    try {
+      const r = s.rec = new Recognition();
+      r.lang = lang;
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      if (local) {
+        if (!('processLocally' in r)) throw new Error('local indisponível');
+        r.processLocally = true;
+      }
+      r.onstart = () => { if (active === s) message(s.entry, local ? 'Ouvindo no dispositivo… clique em Parar ao terminar.' : 'Ouvindo (teste sem dados sigilosos)… clique em Parar ao terminar.'); };
+      r.onresult = e => {
+        if (active !== s) return;
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal && !s.results.has(i)) {
+            s.results.add(i);
+            append(s, e.results[i][0].transcript);
+          }
+        }
+      };
+      r.onerror = e => {
+        if (active !== s) return;
+        const errors = {'not-allowed':'Permissão de microfone negada. Autorize nas configurações do navegador.','service-not-allowed':'Ditado não autorizado neste navegador.','audio-capture':'Microfone indisponível. Verifique o dispositivo.','no-speech':'Não foi detectada fala. Clique em Ditar e tente novamente.','language-not-supported':'O português (Brasil) não está disponível neste dispositivo.','network':'Falha do serviço de reconhecimento. Tente novamente ou use o ditado do teclado.'};
+        finish(s, errors[e.error] || 'Ditado interrompido. Use o teclado ou tente novamente.');
+      };
+      r.onend = () => {
+        if (active !== s) return;
+        finish(s);
+        if (s.field.isConnected && s.count) s.field.dispatchEvent(new s.field.ownerDocument.defaultView.Event('change',{bubbles:true}));
+      };
+      message(s.entry, 'Aguardando acesso ao microfone…');
+      r.start();
+    } catch (_) { finish(s, 'O ditado não pôde iniciar. Verifique o microfone e o navegador ou use o ditado do teclado.'); }
+  }
+  async function begin(entry) {
+    if (active?.entry === entry) {
+      const s = active;
+      if (!s.rec) { abort('Ditado cancelado.'); return; }
+      message(entry,'Finalizando… aguarde para revisar o texto.');
+      try { s.rec.stop(); } catch (_) { finish(s); }
+      return;
+    }
+    abort();
+    const field = entry.field;
+    if (!visible(field)) return;
+    const W = field.ownerDocument.defaultView;
+    const Recognition = W.SpeechRecognition || W.webkitSpeechRecognition;
+    if (!Recognition || !W.isSecureContext) {
+      field.focus();
+      message(entry, 'Ditado direto indisponível. Use o microfone do teclado do celular (ou o ditado do sistema) se configurado para uso seguro.');
+      return;
+    }
+    const s = active = {entry,field,rec:null,count:0,results:new Set(),lastValue:field.value};
+    buttonState(entry,true);
+    message(entry,'Verificando ditado local em português…');
+    let local = false;
+    try {
+      const probe = new Recognition();
+      if ('processLocally' in probe && typeof Recognition.available === 'function') {
+        const options = {langs:[lang],processLocally:true};
+        const availability = await Recognition.available(options);
+        if (active !== s) return;
+        local = availability === 'available';
+        if (availability === 'downloadable' && typeof Recognition.install === 'function') {
+          if (W.confirm('Instalar o pacote de reconhecimento local em português (Brasil)? Isso permite ditar sem enviar o áudio a um serviço remoto.')) {
+            message(entry,'Instalando idioma… nenhum áudio está sendo capturado.');
+            const ok = await Recognition.install(options);
+            if (active !== s) return;
+            finish(s, ok ? 'Idioma instalado. Clique em Ditar para começar.' : 'Não foi possível instalar o idioma. Use o ditado do teclado.');
+            return;
+          }
+        } else if (availability === 'downloading') {
+          finish(s,'O idioma está sendo instalado. Aguarde e clique em Ditar novamente.');
+          return;
+        }
+      }
+    } catch (_) {}
+    if (active !== s) return;
+    if (!local) {
+      if (!W.confirm('O ditado local em português não está disponível neste navegador. O reconhecimento padrão pode enviar sua fala ao serviço externo do navegador. Para preservar o sigilo, use este modo SOMENTE com dados fictícios ou não identificáveis, nunca com informações clínicas sigilosas.\n\nContinuar um teste sem dados sigilosos?')) {
+        finish(s,'Modo remoto não iniciado. Para dados clínicos, use o ditado local do dispositivo quando disponível ou digite.');
+        field.focus();
+        return;
+      }
+    }
+    startRecognition(s,Recognition,local);
+  }
+  function mount(field) {
+    if (enrolled.has(field) || !visible(field)) return;
+    const doc = field.ownerDocument;
+    const label = field.labels?.[0]?.textContent?.trim() || (field.previousElementSibling?.tagName === 'LABEL' ? field.previousElementSibling.textContent.trim() : '') || field.placeholder || field.id || 'campo de texto';
+    const wrap = doc.createElement('span');
+    wrap.className = 'to-voice-wrap';
+    field.before(wrap);
+    wrap.appendChild(field);
+    const btn = doc.createElement('button');
+    btn.type = 'button'; btn.className = 'to-voice-btn';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span class="to-voice-word">Ditar</span>';
+    wrap.appendChild(btn);
+    const status = doc.createElement('span');
+    status.className = 'to-voice-msg'; status.setAttribute('role','status');
+    status.hidden = true; wrap.after(status);
+    const entry = {field,btn,status,label:label.slice(0,150),wrap};
+    enrolled.set(field,entry);
+    buttonState(entry,false);
+    btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();begin(entry);});
+  }
+  function attach(doc) {
+    if (!doc?.body || installedDocs.has(doc)) return;
+    installedDocs.add(doc);
+    const style = doc.createElement('style');
+    style.id='tokids-voice-styles';style.textContent=css;doc.head.appendChild(style);
+    let scheduled=false;
+    function scan() {
+      scheduled=false;
+      if (active && !canContinue(active)) abort('Ditado interrompido porque o campo ou contexto mudou.');
+      doc.querySelectorAll(selector).forEach(f=>{
+        const entry=enrolled.get(f);
+        if (entry) {
+          const disabled=!eligible(f,doc);
+          if (entry.btn.disabled!==disabled) entry.btn.disabled=disabled;
+        } else if (eligible(f,doc)) mount(f);
+      });
+    }
+    function schedule() { if (!scheduled) { scheduled=true; doc.defaultView.requestAnimationFrame(scan); } }
+    const observer=new doc.defaultView.MutationObserver(schedule);
+    observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','style','class','disabled','readonly','type','open']});
+    doc.addEventListener('pointerdown',e=>{if(active && e.target!==active.field && !active.entry.btn.contains(e.target)) abort();},true);
+    doc.addEventListener('focusin',e=>{if(active && e.target!==active.field && e.target!==active.entry.btn) abort();},true);
+    doc.addEventListener('change',e=>{if(active && e.target!==active.field) abort();},true);
+    doc.addEventListener('input',e=>{if(active && e.target===active.field && e.isTrusted) abort('Ditado interrompido para editar manualmente.');},true);
+    doc.addEventListener('visibilitychange',()=>{if(doc.hidden) abort();});
+    doc.defaultView.addEventListener('pagehide',()=>abort());
+    scan();
+  }
+  attach(document);
+  const frame=document.getElementById('frame');
+  if(frame) {
+    const connect=()=>{abort();try { if (frame.contentDocument?.location.href.startsWith(location.origin)) attach(frame.contentDocument); } catch (_) {} };
+    frame.addEventListener('load',connect);
+    connect();
+  }
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && active) abort();},true);
+})();
+
 </script></body></html>
