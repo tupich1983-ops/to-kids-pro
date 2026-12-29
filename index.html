@@ -1454,6 +1454,55 @@ function acolherAttendanceTotal(records){
  if(records.error||!Number.isSafeInteger(records.count)||records.count<0)return 'Indisponível';
  return records.count.toLocaleString('pt-BR');
 }
+// TO Acolher — relatório mensal quantitativo, sem dados de identificação.
+(function acolherMonthlyInstall(){
+ const anchor=$('acolher-total-atendimentos')?.closest('.history');
+ if(!anchor||$('acolher-monthly-report'))return;
+ const panel=document.createElement('details');panel.id='acolher-monthly-report';panel.className='history';
+ panel.innerHTML='<summary style="cursor:pointer;font-weight:700;color:#164b4c">Relatório mensal de atendimentos</summary><p class="acolher-mini">Cada registro clínico salvo conta como um atendimento. O relatório mostra apenas as datas e as quantidades, considerando todas as instituições da sua conta.</p><label for="acolher-monthly-month">Mês de referência</label><input id="acolher-monthly-month" type="month" placeholder="AAAA-MM" data-no-dictation><button type="button" id="acolher-monthly-generate">Gerar relatório mensal / PDF</button><p id="acolher-monthly-status" class="acolher-mini" role="status" aria-live="polite"></p>';
+ anchor.after(panel);
+ const month=$('acolher-monthly-month'), button=$('acolher-monthly-generate'), status=$('acolher-monthly-status');
+ const now=new Date();month.value=String(now.getFullYear())+'-'+String(now.getMonth()+1).padStart(2,'0');
+ month.addEventListener('input',()=>{status.textContent='';});
+ button.addEventListener('click',async()=>{
+  if(button.disabled)return;
+  const period=month.value.trim();
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||Number(period.slice(0,4))<1900||Number(period.slice(0,4))>9998){status.textContent='Selecione um mês e ano válidos.';return;}
+  const owner=clinicalSessionOwner, epoch=clinicalSessionEpoch;
+  if(!client||!owner){status.textContent='Entre na sua conta para gerar o relatório.';return;}
+  const year=Number(period.slice(0,4)), m=Number(period.slice(5)), start=period+'-01';
+  const end=(m===12?String(year+1)+'-01':String(year)+'-'+String(m+1).padStart(2,'0'))+'-01';
+  const monthLabel=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(start+'T12:00:00Z'));
+  const reportWindow=window.open('','_blank');
+  if(reportWindow){reportWindow.opener=null;reportWindow.document.title='TO Acolher — gerando relatório';reportWindow.document.body.textContent='Gerando relatório mensal…';}
+  button.disabled=true;status.textContent='Consultando somente as datas dos registros…';
+  try{
+   const {data:auth,error:authError}=await client.auth.getUser();
+   if(authError||auth?.user?.id!==owner||!clinicalSessionMatches(owner,epoch))throw new Error('Sessão alterada.');
+   const groups=new Map();let offset=0, expected=null;
+   for(;;){
+    const response=await client.from('acolher_registros').select('data_registro',{count:'exact'}).eq('owner_id',owner).gte('data_registro',start).lt('data_registro',end).order('data_registro',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499);
+    if(!clinicalSessionMatches(owner,epoch)||response.error||!Number.isSafeInteger(response.count)||!Array.isArray(response.data))throw new Error('Consulta indisponível.');
+    if(expected===null)expected=response.count;
+    if(expected!==response.count)throw new Error('Os registros foram alterados durante a consulta.');
+    for(const row of response.data){const day=row.data_registro;if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<start||day>=end)throw new Error('Data inválida.');groups.set(day,(groups.get(day)||0)+1);}
+    offset+=response.data.length;
+    if(offset===expected)break;
+    if(!response.data.length||offset>expected)throw new Error('Consulta incompleta.');
+   }
+   const checked=await client.auth.getUser();
+   if(checked.error||checked.data?.user?.id!==owner||!clinicalSessionMatches(owner,epoch))throw new Error('Sessão alterada.');
+   const dates=Array.from(groups.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
+   const total=dates.reduce((sum,pair)=>sum+pair[1],0);
+   if(total!==expected)throw new Error('Contagem incompleta.');
+   const rows=dates.map(([day,n])=>'<tr><td>'+day.split('-').reverse().join('/')+'</td><td>'+n+'</td></tr>').join('')||'<tr><td colspan="2">Nenhum atendimento registrado neste mês.</td></tr>';
+   const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TO Acolher — Relatório mensal '+period+'</title><style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{margin:24px auto;padding:16px;max-width:760px;font:16px/1.5 system-ui,sans-serif;color:#183f3d}h1{font-size:24px;line-height:1.3;margin:6px 0}header{border-bottom:3px solid #147d71;padding-bottom:16px;margin-bottom:18px}.brand{font-weight:800;letter-spacing:.03em;color:#147d71}.totals{background:#edf5f2;padding:14px;border:1px solid #bedbd2;border-radius:8px;margin:18px 0}table{width:100%;border-collapse:collapse}th,td{padding:9px 12px;border-bottom:1px solid #c9dfd8;text-align:left}th:nth-child(2),td:nth-child(2){text-align:right}tfoot{font-weight:700}small{display:block;margin-top:20px;color:#46655f}button{background:#147d71;color:#fff;border:0;border-radius:8px;padding:12px 16px;font:600 16px system-ui;cursor:pointer;margin-top:18px}@media print{body{margin:0;padding:0;font-size:11pt}button{display:none}tr{break-inside:avoid}thead{display:table-header-group}}</style></head><body><header><div class="brand">TO ACOLHER</div><h1>Relatório mensal de atendimentos de Terapia Ocupacional</h1><div>Competência: '+monthLabel+'</div></header><div class="totals"><strong>Total de atendimentos: '+total+'</strong><br>Dias com atendimento: '+dates.length+'</div><table><thead><tr><th>Data do atendimento</th><th>Quantidade</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td>Total no mês</td><td>'+total+'</td></tr></tfoot></table><small>Relatório quantitativo: um atendimento por registro clínico salvo nesta conta, de todas as instituições. Não contém nomes, códigos, prontuários ou informações clínicas de pacientes.</small><button type="button" onclick="window.print()">Imprimir / salvar em PDF</button></body></html>';
+   if(reportWindow&&!reportWindow.closed){reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();status.textContent='Relatório gerado. Na nova aba, selecione Imprimir / salvar em PDF.';}
+   else {const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='TO_Acolher_atendimentos_'+period+'.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Relatório baixado. Abra o arquivo e selecione Imprimir / salvar em PDF.';}
+  }catch(_){if(reportWindow&&!reportWindow.closed)reportWindow.close();status.textContent='Não foi possível concluir a consulta. Nenhum relatório parcial foi gerado. Entre novamente ou tente outra vez.';}
+  finally{button.disabled=false;}
+ });
+})();
 async function acolherLoad(){
  if(!client||!clinicalSessionOwner)return;
  const owner=clinicalSessionOwner,token=++acolherSerial,instSelected=acolher$('acolher-inst-select').value,childSelected=acolher$('acolher-child-select').value;
